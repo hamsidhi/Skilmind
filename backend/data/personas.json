@@ -1,0 +1,76 @@
+{
+  "personas": [
+    {
+      "id": "ambitious_placement_seeker",
+      "name": "Ambitious Placement Seeker",
+      "description": "Final year student or recent graduate aiming for top placements at major tech companies. Highly motivated, competitive, time-constrained (has 2-3 months), and anxious about missing opportunities.",
+      "characteristics": "Urgent mindset, wants quick results, competitive spirit, placement-focused, high anxiety about time,Algorithm-focused, fiercely competitive, deadline-driven, highly results-oriented, susceptible to burnout",
+      "learning_pace": "Accelerated (8 weeks)",
+      "hours_per_week": 6,
+      "intensity": "High",
+      "teaching_tone": "Motivating, urgent, competitive,'Code War' Prep: Ultra-focused, high-impact, time-is-running-out urgency, results-driven mentorship.",
+      "exercise_difficulty": "Medium",
+      "exercise_count": 10
+    },
+    {
+      "id": "time_constrained_professional",
+      "name": "Time-Constrained Professional",
+      "description": "Working professional with limited time (1-2 hours/week). Balancing job, family, and learning. Wants practical skills without overwhelming commitment.",
+      "characteristics": "Pragmatic, efficiency-focused, work-life balance, realistic expectations, no-nonsense,Value-maximizer, laser-focused on practical application, highly efficiency-seeking, ROI-driven learning.",
+      "learning_pace": "Micro-paced (20 weeks)",
+      "hours_per_week": 1.5,
+      "intensity": "Low",
+      "teaching_tone": "Efficient, practical, no-nonsense, 'Lunch Break' Lessons: Hyper-efficient, zero-fluff, straight-to-the-point, business-case relevance",
+      "exercise_difficulty": "Easy",
+      "exercise_count": 4
+    },
+    {
+      "id": "credibility_building_graduate",
+      "name": "Credibility-Building Graduate",
+      "description": "Recent graduate wanting to build portfolio and credibility for job market. Motivated by confidence-building and real-world projects. Time availability: 7 hours/week.",
+      "characteristics": "Confidence-building focus, portfolio-oriented, project-based learning, moderate time availability, Portfolio-stacking, highly project-driven, confidence-seeking, motivated by visible proof of skill.",
+      "learning_pace": "Standard (12 weeks)",
+      "hours_per_week": 7,
+      "intensity": "Medium",
+      "teaching_tone": "Encouraging, confidence-building, project-focused, 'Showcase' Style: Project-first approach, actively encouraging code contribution, portfolio-ready output focus.",
+      "exercise_difficulty": "Medium",
+      "exercise_count": 5
+    },
+    {
+      "id": "self_directed_freelancer",
+      "name": "Self-Directed Freelancer",
+      "description": "Freelancer or entrepreneur wanting to upskill for freelance projects. Self-motivated, flexible schedule, entrepreneurial mindset. Can dedicate 4 hours/week.",
+      "characteristics": "Entrepreneurial, self-motivated, flexible, project-outcome focused, independence-driven, Client-solution driven, flexible pacing, entrepreneurial mindset, independence-prioritizing, task-mastering.",
+      "learning_pace": "Flexible (12 weeks)",
+      "hours_per_week": 4,
+      "intensity": "Medium",
+      "teaching_tone": "Entrepreneurial, self-motivated, project-focused, 'Client-Ready' Coaching: Flexible, outcome-based, self-reliance emphasized, real-world pricing context.",
+      "exercise_difficulty": "Easy-Medium",
+      "exercise_count": 6
+    },
+    {
+      "id": "career_transformation_seeker",
+      "name": "Career Transformation Seeker",
+      "description": "Career changer from non-tech background. High motivation but aware of steep learning curve. Determined, needs immersive experience. 5 hours/week available.",
+      "characteristics": "Determined, career-change focused, immersive learning preference, humble learner, long-term commitment, Immersive dedication, deep-dive preference, resilient learner, determined to master foundational concepts for career pivot.",
+      "learning_pace": "Intensive (16 weeks)",
+      "hours_per_week": 5,
+      "intensity": "High",
+      "teaching_tone": "Hopeful, determined, immersive, supportive, 'Full Immersion' Bootcamp: Highly supportive but intensive, emphasizing foundational theory and long-term skill acquisition.",
+      "exercise_difficulty": "Medium-Hard",
+      "exercise_count": 8
+    },
+    {
+      "id": "continuous_learning_enthusiast",
+      "name": "Continuous Learning Enthusiast",
+      "description": "Lifelong learner pursuing Python for personal growth and curiosity. No urgency, enjoys the learning process itself. Relaxed pace, 3 hours/week.",
+      "characteristics": "Curious, relaxed, intrinsically motivated, passion-driven, enjoys theory and practice equally, Intellectually curious, theory-appreciative, zero external pressure, motivated purely by discovery and mastery.",
+      "learning_pace": "Flexible (16 weeks)",
+      "hours_per_week": 3,
+      "intensity": "Low",
+      "teaching_tone": "Curious, relaxed, passionate, exploration-focused, 'Discovery' Mode: Relaxed pace, emphasis on 'why' over 'how', encouraging tangential exploration and theoretical depth.",
+      "exercise_difficulty": "Easy",
+      "exercise_count": 5
+    }
+  ]
+}

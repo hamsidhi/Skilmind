@@ -1,0 +1,16 @@
+{
+  "course_name": "Python Basics",
+  "language": "Python 3",
+  "modules": [
+    {"module_number": 1, "title": "Installation & Setup", "duration_hours": 2},
+    {"module_number": 2, "title": "Variables & Types", "duration_hours": 3},
+    {"module_number": 3, "title": "Operators", "duration_hours": 2},
+    {"module_number": 4, "title": "Control Flow", "duration_hours": 3},
+    {"module_number": 5, "title": "Functions", "duration_hours": 4},
+    {"module_number": 6, "title": "Collections", "duration_hours": 4},
+    {"module_number": 7, "title": "File I/O", "duration_hours": 2},
+    {"module_number": 8, "title": "Exceptions", "duration_hours": 2},
+    {"module_number": 9, "title": "Libraries", "duration_hours": 3},
+    {"module_number": 10, "title": "Capstone", "duration_hours": 5}
+  ]
+}

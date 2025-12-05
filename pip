@@ -1,0 +1,3 @@
+PS E:\skilmind-complete> pip install fastapi uvicorn pydantic supabase sqlalchemy chromadb sentence-transformers ollama openai nltk spacy pypdf python-docx gtts pyttsx3 python-dotenv requests aiofiles pydantic-settings python-json-logger pytest black flake8 mypy uuid6 pydantic[email]
+
+
