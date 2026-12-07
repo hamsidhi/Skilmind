@@ -7,10 +7,13 @@ type Props = {
   starter: string;
   tests: string;
   onCheck?: (r: RunResult, attempts: number, seconds: number) => void;
+  onCode?: (code: string) => void;
+  checkLabel?: string;
 };
 
-export default function CodeRunner({ harness, starter, tests, onCheck }: Props) {
-  const [code, setCode] = useState(starter);
+export default function CodeRunner({ harness, starter, tests, onCheck, onCode, checkLabel = "Check my answer" }: Props) {
+  const [code, setCodeState] = useState(starter);
+  const setCode = (c: string) => { setCodeState(c); onCode?.(c); };
   const [result, setResult] = useState<RunResult | null>(null);
   const [busy, setBusy] = useState<"run" | "check" | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -76,7 +79,7 @@ export default function CodeRunner({ harness, starter, tests, onCheck }: Props) 
         </button>
         {onCheck && (
           <button type="button" className="btn-primary" disabled={!!busy} onClick={() => go("check")}>
-            {busy === "check" ? "Checking…" : "Check my answer"}
+            {busy === "check" ? "Checking…" : checkLabel}
           </button>
         )}
         <span className="text-xs text-muted">Ctrl + Enter to check · first run downloads Python (~10 s)</span>
@@ -90,7 +93,7 @@ export default function CodeRunner({ harness, starter, tests, onCheck }: Props) 
           {result.error ? (
             <p className="rounded-xl bg-bad-soft px-4 py-3 text-sm text-bad">{result.error}</p>
           ) : result.stage === "test" ? (
-            <p className="rounded-xl bg-good-soft px-4 py-3 text-sm font-medium text-good">Correct! All checks passed.</p>
+            <p className="rounded-xl bg-good-soft px-4 py-3 text-sm font-medium text-good">{checkLabel === "Check my answer" ? "Correct! All checks passed." : "Sample test passed. Hidden tests run when you submit."}</p>
           ) : (
             !result.output && <p className="text-sm text-muted">Ran with no output.</p>
           )}

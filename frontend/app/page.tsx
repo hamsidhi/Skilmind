@@ -11,7 +11,7 @@ export default function Home() {
   return (
     <div className="space-y-16">
       <section className="max-w-2xl pt-6">
-        <p className="eyebrow">Python Foundations · Modules 1–3</p>
+        <p className="eyebrow">Python Foundations · 9 modules · Verified certificate</p>
         <h1 className="mt-3 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
           Everyone learns differently. <span className="text-accent">Your course should too.</span>
         </h1>

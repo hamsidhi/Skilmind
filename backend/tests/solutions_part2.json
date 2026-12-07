@@ -1,0 +1,14 @@
+{
+ "m4c1": "def grade(marks):\n    if marks >= 90:\n        return \"A\"\n    elif marks >= 75:\n        return \"B\"\n    elif marks >= 50:\n        return \"C\"\n    else:\n        return \"Retry\"\n",
+ "m4c2": "def sum_to(n):\n    total = 0\n    for i in range(1, n + 1):\n        total += i\n    return total\n",
+ "m4c3": "def months_to_goal(goal, monthly):\n    saved = 0\n    months = 0\n    while saved < goal:\n        saved += monthly\n        months += 1\n    return months\n",
+ "m5c1": "def summary(marks):\n    return round(sum(marks) / len(marks), 1), max(marks)\n",
+ "m5c2": "def bill(prices, order):\n    return sum(prices.get(item, 0) * qty for item, qty in order.items())\n",
+ "m5c3": "def unique_sorted(items):\n    return sorted(set(items))\n",
+ "m6c1": "def with_gst(price, rate=18):\n    return round(price * (1 + rate / 100), 2)\n",
+ "m6c2": "class Account:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            return False\n        self.balance -= amount\n        return True\n",
+ "m7c1": "def save_and_count(filename, lines):\n    with open(filename, \"w\") as f:\n        for line in lines:\n            f.write(line + \"\\n\")\n    with open(filename) as f:\n        return sum(1 for line in f if line.strip())\n",
+ "m8c1": "def safe_divide(a, b):\n    try:\n        return a / b\n    except ZeroDivisionError:\n        return \"Cannot divide by zero\"\n",
+ "m8c2": "def discount(price, percent):\n    if not 0 <= percent <= 100:\n        raise ValueError(\"percent must be 0-100\")\n    return price * (100 - percent) / 100\n",
+ "m9c1": "import math\nfrom datetime import date\n\ndef rooms_needed(people, per_room):\n    return math.ceil(people / per_room)\n\ndef days_between(d1, d2):\n    return (d2 - d1).days\n"
+}

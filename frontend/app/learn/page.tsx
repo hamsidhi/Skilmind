@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProfileCard from "@/components/ProfileCard";
-import { api, ApiError, getCourse, learnerId, MASTERED, type Course, type Learner } from "@/lib/api";
+import { api, ApiError, getCourse, learnerId, MASTERED, patch, post, type Course, type Learner } from "@/lib/api";
 
 export default function LearnPage() {
   const [learner, setLearner] = useState<Learner | null>(null);
@@ -21,7 +21,7 @@ export default function LearnPage() {
         setLearner(l);
         setCourse(c);
       } catch (e) {
-        if (e instanceof ApiError && e.status === 404) { learnerId.clear(); setMissing(true); }
+        if (e instanceof ApiError && (e.status === 404 || e.status === 401 || e.status === 403)) { learnerId.clear(); setMissing(true); }
         else setError(e instanceof Error ? e.message : String(e));
       }
     })();
@@ -31,7 +31,10 @@ export default function LearnPage() {
     <div className="card mx-auto max-w-lg space-y-3 text-center">
       <h1 className="text-xl font-semibold">Let’s find your learning style first</h1>
       <p className="text-sm text-muted">A 5-minute check-in shapes every lesson to how you learn.</p>
-      <Link href="/onboarding" className="btn-primary">Start the check-in</Link>
+      <div className="flex justify-center gap-2">
+        <Link href="/onboarding" className="btn-primary">Start the check-in</Link>
+        <Link href="/login" className="btn-ghost">Log in</Link>
+      </div>
     </div>
   );
   if (error) return <p role="alert" className="rounded-xl bg-bad-soft px-4 py-3 text-sm text-bad">{error}</p>;
@@ -52,10 +55,21 @@ export default function LearnPage() {
             <div className="h-2 rounded-full bg-good transition-all" style={{ width: `${(done / order.length) * 100}%` }} />
           </div>
         </div>
-        {learner.completed ? (
-          <div className="card border-good bg-good-soft">
-            <h2 className="font-semibold text-good">You’ve mastered modules 1–3!</h2>
-            <p className="mt-1 text-sm">Modules 4–10 and the final certification project are coming next.</p>
+        {learner.certificate_id ? (
+          <div className="card flex flex-wrap items-center justify-between gap-4 border-good bg-good-soft">
+            <div>
+              <h2 className="font-semibold text-good">You’re SkillMind certified!</h2>
+              <p className="mt-1 text-sm">Share your verifiable certificate with employers.</p>
+            </div>
+            <Link href={`/certificate/${learner.certificate_id}`} className="btn-primary">View certificate</Link>
+          </div>
+        ) : learner.completed ? (
+          <div className="card flex flex-wrap items-center justify-between gap-4 border-accent bg-accent-soft">
+            <div>
+              <h2 className="font-semibold">You’ve mastered every concept!</h2>
+              <p className="mt-1 text-sm">Take the final exam to earn your certificate.</p>
+            </div>
+            <Link href="/exam" className="btn-primary">Take the final exam →</Link>
           </div>
         ) : (
           <Link href={`/learn/${learner.next_concept}`} className="btn-primary px-6 py-3 text-base">
@@ -94,8 +108,27 @@ export default function LearnPage() {
       </div>
       <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
         <ProfileCard learner={learner} />
-        <button type="button" className="text-xs text-muted hover:text-ink" onClick={() => { learnerId.clear(); router.push("/onboarding"); }}>
-          Not {learner.name}? Start over
+        <div className="card space-y-4">
+          <p className="eyebrow">Settings</p>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            Teaching language
+            <select className="rounded-lg border border-line bg-white px-2 py-1.5" value={learner.language}
+              onChange={async (e) => setLearner(await patch<Learner>(`/api/learners/${learner.id}/settings`, { language: e.target.value }))}>
+              <option value="en">English</option>
+              <option value="hinglish">Hinglish</option>
+            </select>
+          </label>
+          {learner.certificate_id && (
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" className="mt-1" checked={learner.public_profile}
+                onChange={async (e) => setLearner(await patch<Learner>(`/api/learners/${learner.id}/settings`, { public_profile: e.target.checked }))} />
+              <span>Show me on the employer <Link href="/talent" className="text-accent hover:underline">talent page</Link></span>
+            </label>
+          )}
+        </div>
+        <button type="button" className="text-xs text-muted hover:text-ink"
+          onClick={async () => { await post("/api/auth/logout", {}).catch(() => {}); learnerId.clear(); router.push("/login"); }}>
+          Log out ({learner.email ?? learner.name})
         </button>
       </aside>
     </div>

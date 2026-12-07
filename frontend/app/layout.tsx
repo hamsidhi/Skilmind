@@ -21,7 +21,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span aria-hidden className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-xs font-bold text-white">S</span>
               SkillMind
             </Link>
-            <Link href="/learn" className="text-sm text-muted hover:text-ink">My learning</Link>
+            <nav className="flex items-center gap-5 text-sm text-muted">
+              <Link href="/talent" className="hover:text-ink">For employers</Link>
+              <Link href="/learn" className="hover:text-ink">My learning</Link>
+            </nav>
           </div>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">{children}</main>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Markdown from "react-markdown";
 import CodeRunner from "@/components/CodeRunner";
+import ListenButton from "@/components/ListenButton";
 import {
   allConcepts, api, getCourse, learnerId, MASTERED, post,
   type Concept, type Course, type Learner, type Lesson, type QuizResult,
@@ -119,7 +120,13 @@ export default function ConceptPage() {
             ))}
             {lesson?.source === "ai" && <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs text-muted">AI tutor</span>}
           </div>
-          <button type="button" className="text-sm font-medium text-accent hover:underline" onClick={jumpToPractice}>Skip to practice ↓</button>
+          <div className="flex items-center gap-4">
+            {lesson && !loadingLesson && (
+              <ListenButton markdown={lesson.markdown}
+                onStart={() => post(`/api/learners/${lid.current}/events`, { type: "listened", concept_id: concept.id }).catch(() => {})} />
+            )}
+            <button type="button" className="text-sm font-medium text-accent hover:underline" onClick={jumpToPractice}>Skip to practice ↓</button>
+          </div>
         </div>
         {loadingLesson || !lesson ? (
           <div className="space-y-3" aria-busy="true">
@@ -127,7 +134,12 @@ export default function ConceptPage() {
             <p className="text-sm text-muted">Preparing your lesson…</p>
           </div>
         ) : (
-          <div className="lesson"><Markdown>{lesson.markdown}</Markdown></div>
+          <>
+            {learner.language === "hinglish" && lesson.language !== "hinglish" && (
+              <p className="mb-4 rounded-xl bg-stone-100 px-4 py-2 text-xs text-muted">Hinglish lessons need the AI tutor, which isn’t switched on yet. Showing English for now.</p>
+            )}
+            <div className="lesson"><Markdown>{lesson.markdown}</Markdown></div>
+          </>
         )}
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           <span className="text-sm text-muted">Didn’t click?</span>
@@ -175,10 +187,10 @@ export default function ConceptPage() {
         <div className="card flex flex-wrap items-center justify-between gap-4 border-good bg-good-soft">
           <div>
             <p className="font-semibold text-good">Concept mastered!</p>
-            <p className="text-sm">{nextConcept ? `Up next: ${nextConcept.title}` : "You’ve finished modules 1–3."}</p>
+            <p className="text-sm">{nextConcept ? `Up next: ${nextConcept.title}` : "You’ve mastered every concept. Time for the final exam!"}</p>
           </div>
-          <Link href={nextConcept ? `/learn/${nextConcept.id}` : "/learn"} className="btn-primary">
-            {nextConcept ? "Next concept →" : "Back to my course"}
+          <Link href={nextConcept ? `/learn/${nextConcept.id}` : "/exam"} className="btn-primary">
+            {nextConcept ? "Next concept →" : "Take the final exam →"}
           </Link>
         </div>
       ) : (

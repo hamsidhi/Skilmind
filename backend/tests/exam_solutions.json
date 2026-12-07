@@ -1,0 +1,5 @@
+{
+ "p1": "def top_scorers(scores, n):\n    ranked = sorted(scores, key=lambda name: (-scores[name], name))\n    return ranked[:n]\n",
+ "p2": "class Cart:\n    def __init__(self):\n        self.items = {}\n\n    def add(self, item, price, qty=1):\n        if price <= 0 or qty < 1:\n            raise ValueError(\"bad price or quantity\")\n        old = self.items.get(item, (price, 0))\n        self.items[item] = (price, old[1] + qty)\n\n    def total(self):\n        t = sum(p * q for p, q in self.items.values())\n        if t > 1000:\n            t *= 0.9\n        return round(t, 2)\n\n    def count(self):\n        return sum(q for p, q in self.items.values())\n",
+ "p3": "def word_counts(text):\n    for ch in \".,!?\":\n        text = text.replace(ch, \" \")\n    counts = {}\n    for w in text.lower().split():\n        counts[w] = counts.get(w, 0) + 1\n    return counts\n\ndef most_common(text):\n    counts = word_counts(text)\n    if not counts:\n        return \"\"\n    return sorted(counts, key=lambda w: (-counts[w], w))[0]\n"
+}

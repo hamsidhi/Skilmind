@@ -18,6 +18,15 @@ CREATE TABLE IF NOT EXISTS mastery (
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, learner_id TEXT NOT NULL REFERENCES learners(id),
   type TEXT NOT NULL, concept_id TEXT, data TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY, learner_id TEXT NOT NULL REFERENCES learners(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS exam_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, learner_id TEXT NOT NULL REFERENCES learners(id),
+  passed INTEGER NOT NULL, result TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')));
+CREATE TABLE IF NOT EXISTS certificates (
+  id TEXT PRIMARY KEY, learner_id TEXT NOT NULL UNIQUE REFERENCES learners(id), credential TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE TABLE IF NOT EXISTS lessons (
   concept_id TEXT NOT NULL, style_key TEXT NOT NULL, markdown TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (concept_id, style_key));
@@ -35,9 +44,21 @@ def conn():
         c.close()
 
 
+# Columns added after the Phase 1 pilot; added in place so an existing database keeps its data.
+LEARNER_COLUMNS = {
+    "email": "TEXT", "password_hash": "TEXT",
+    "language": "TEXT NOT NULL DEFAULT 'en'", "public_profile": "INTEGER NOT NULL DEFAULT 0",
+}
+
+
 def init():
     with conn() as c:
         c.executescript(SCHEMA)
+        have = {r["name"] for r in c.execute("PRAGMA table_info(learners)")}
+        for col, decl in LEARNER_COLUMNS.items():
+            if col not in have:
+                c.execute(f"ALTER TABLE learners ADD COLUMN {col} {decl}")
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS learners_email ON learners(email)")
 
 
 def dumps(x) -> str:

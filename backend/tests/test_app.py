@@ -1,16 +1,20 @@
+import json
 import os
 import tempfile
+from pathlib import Path
 
-os.environ["SKILLMIND_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
+_tmp = tempfile.mkdtemp()
+os.environ["SKILLMIND_DB"] = os.path.join(_tmp, "test.db")
+os.environ["SKILLMIND_KEY_DIR"] = os.path.join(_tmp, "keys")
 for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "SKILLMIND_USE_PROFILE"):
     os.environ.pop(k, None)  # tests always use offline lessons
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import mastery, profile, tutor
+from app import credential, mastery, profile, sandbox, tutor
 from app.grader import run_exercise
-from app.main import BY_ID, CONCEPTS, app
+from app.main import BY_ID, CONCEPTS, COURSE, EXAM, PROBLEMS, app
 
 # A correct solution for every exercise: proves each exercise is solvable and its tests are right.
 SOLUTIONS = {
@@ -27,7 +31,15 @@ SOLUTIONS = {
     "m3c4": "def cart_total(price, qty, discount):\n    total = 0\n    total += price * qty\n    total -= discount\n    return total\n",
 }
 
+EXAM_SOLUTIONS = json.loads((Path(__file__).parent / "exam_solutions.json").read_text(encoding="utf-8"))
+SOLUTIONS |= json.loads((Path(__file__).parent / "solutions_part2.json").read_text(encoding="utf-8"))
+
 ALL_ANSWERS = {q["id"]: 0 for q in profile.QUESTIONS} | {"mt_explain": 0, "mt_order": 0}
+
+
+@pytest.fixture(autouse=True)
+def _tmp_cwd(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # file-handling exercises write files
 
 
 @pytest.fixture(scope="module")
@@ -118,6 +130,21 @@ def test_offline_lessons_differ_by_style():
 
 
 # ---------- API ----------
+def signup(client, email, name="Asha"):
+    r = client.post("/api/learners", json={"name": name, "email": email, "password": "correct-horse-1",
+                                            "answers": ALL_ANSWERS, "coding_seconds": 30, "coding_attempts": 1})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    return body["learner"], {"Authorization": f"Bearer {body['token']}"}
+
+
+def master_everything(client, lid, h):
+    for c in CONCEPTS:
+        client.post(f"/api/learners/{lid}/concepts/{c['id']}/exercise", json={"passed": True, "attempts": 1, "seconds": 40}, headers=h)
+        for i, q in enumerate(c["quiz"]):
+            client.post(f"/api/learners/{lid}/concepts/{c['id']}/quiz", json={"question": i, "choice": q["answer"]}, headers=h)
+
+
 def test_full_learner_journey(client):
     assert client.get("/api/health").json()["ok"]
     ob = client.get("/api/onboarding").json()
@@ -127,37 +154,127 @@ def test_full_learner_journey(client):
     assert "answer" not in course["modules"][0]["concepts"][0]["quiz"][0]  # answers stay server-side
     assert "skillmind_run" in course["harness"]
 
-    r = client.post("/api/learners", json={"name": "Asha", "answers": ALL_ANSWERS, "coding_seconds": 30, "coding_attempts": 1})
-    assert r.status_code == 201, r.text
-    learner = r.json()
+    learner, h = signup(client, "asha@example.com")
     lid = learner["id"]
     assert learner["next_concept"] == "m1c1" and learner["persona"]["label"]
 
-    # locked concept
-    assert client.get(f"/api/learners/{lid}/lessons/m2c1").status_code == 403
+    assert client.get(f"/api/learners/{lid}/lessons/m2c1", headers=h).status_code == 403  # locked
 
-    lesson = client.get(f"/api/learners/{lid}/lessons/m1c1").json()
+    lesson = client.get(f"/api/learners/{lid}/lessons/m1c1", headers=h).json()
     assert lesson["source"] == "offline" and "print" in lesson["markdown"]
-    alt = client.get(f"/api/learners/{lid}/lessons/m1c1?variant=1").json()
+    alt = client.get(f"/api/learners/{lid}/lessons/m1c1?variant=1", headers=h).json()
     assert alt["style"]["explain"] != lesson["style"]["explain"] and alt["markdown"] != lesson["markdown"]
 
-    # wrong quiz answer, then master the concept
-    bad = client.post(f"/api/learners/{lid}/concepts/m1c1/quiz", json={"question": 0, "choice": 3}).json()
+    bad = client.post(f"/api/learners/{lid}/concepts/m1c1/quiz", json={"question": 0, "choice": 3}, headers=h).json()
     assert bad["correct"] is False and bad["why"]
-    client.post(f"/api/learners/{lid}/concepts/m1c1/exercise", json={"passed": True, "attempts": 1, "seconds": 40})
+    client.post(f"/api/learners/{lid}/concepts/m1c1/exercise", json={"passed": True, "attempts": 1, "seconds": 40}, headers=h)
     for i in range(2):
-        r = client.post(f"/api/learners/{lid}/concepts/m1c1/quiz", json={"question": i, "choice": BY_ID["m1c1"]["quiz"][i]["answer"]}).json()
+        r = client.post(f"/api/learners/{lid}/concepts/m1c1/quiz", json={"question": i, "choice": BY_ID["m1c1"]["quiz"][i]["answer"]}, headers=h).json()
         assert r["correct"]
-    me = client.get(f"/api/learners/{lid}").json()
+    me = client.get(f"/api/learners/{lid}", headers=h).json()
     assert me["mastery"]["m1c1"] >= mastery.MASTERED and me["next_concept"] == "m1c2"
 
-    ev = client.post(f"/api/learners/{lid}/events", json={"type": "jumped_to_practice", "concept_id": "m1c2"}).json()
+    ev = client.post(f"/api/learners/{lid}/events", json={"type": "jumped_to_practice", "concept_id": "m1c2"}, headers=h).json()
     assert ev["dims"]["approach"] >= me["dims"]["approach"]
+
+    s = client.patch(f"/api/learners/{lid}/settings", json={"language": "hinglish"}, headers=h).json()
+    assert s["language"] == "hinglish"
+    assert client.patch(f"/api/learners/{lid}/settings", json={"language": "klingon"}, headers=h).status_code == 422
+
+
+def test_auth(client):
+    learner, h = signup(client, "ravi@example.com", "Ravi")
+    lid = learner["id"]
+    assert client.get(f"/api/learners/{lid}").status_code == 401  # no token
+    assert client.get(f"/api/learners/{lid}", headers={"Authorization": "Bearer nope"}).status_code == 401
+    other, h2 = signup(client, "meera@example.com", "Meera")
+    assert client.get(f"/api/learners/{lid}", headers=h2).status_code == 403  # someone else's token
+    # duplicate email, bad email, short password
+    dup = client.post("/api/learners", json={"name": "R", "email": "RAVI@example.com", "password": "12345678", "answers": ALL_ANSWERS})
+    assert dup.status_code == 409
+    assert client.post("/api/learners", json={"name": "R", "email": "not-an-email", "password": "12345678", "answers": ALL_ANSWERS}).status_code == 422
+    assert client.post("/api/learners", json={"name": "R", "email": "r@x.io", "password": "short", "answers": ALL_ANSWERS}).status_code == 422
+    # login / logout
+    assert client.post("/api/auth/login", json={"email": "ravi@example.com", "password": "wrong-pass"}).status_code == 401
+    tok = client.post("/api/auth/login", json={"email": " Ravi@Example.com", "password": "correct-horse-1"}).json()["token"]
+    h3 = {"Authorization": f"Bearer {tok}"}
+    assert client.get(f"/api/learners/{lid}", headers=h3).status_code == 200
+    client.post("/api/auth/logout", headers=h3)
+    assert client.get(f"/api/learners/{lid}", headers=h3).status_code == 401
 
 
 def test_validation(client):
-    assert client.post("/api/learners", json={"name": "X", "answers": {"q_speed": 0}}).status_code == 422
-    assert client.post("/api/learners", json={"name": "X", "answers": ALL_ANSWERS | {"q_speed": 9}}).status_code == 422
-    assert client.post("/api/learners", json={"name": "", "answers": ALL_ANSWERS}).status_code == 422
-    assert client.get("/api/learners/nope").status_code == 404
-    assert client.post("/api/learners/nope/events", json={"type": "hack"}).status_code == 422
+    assert client.post("/api/learners", json={"name": "X", "email": "x@y.io", "password": "12345678", "answers": {"q_speed": 0}}).status_code == 422
+    assert client.post("/api/learners", json={"name": "X", "email": "x@y.io", "password": "12345678", "answers": ALL_ANSWERS | {"q_speed": 9}}).status_code == 422
+    assert client.post("/api/learners", json={"name": "", "email": "x@y.io", "password": "12345678", "answers": ALL_ANSWERS}).status_code == 422
+    learner, h = signup(client, "val@example.com")
+    assert client.post(f"/api/learners/{learner['id']}/events", json={"type": "hack"}, headers=h).status_code == 422
+
+
+# ---------- exam, sandbox, certificate ----------
+GOOD_EXPLANATION = ("I sort the names with sorted and a key lambda using negative marks so the highest come first, and the name "
+                    "breaks a tie in alphabetical order. I use a dict with self, raise ValueError for a bad price or qty, "
+                    "apply the discount over 1000 and round. I lower the text, replace punctuation, split, count with get in a for loop.")
+
+
+@pytest.mark.parametrize("pid", list(EXAM_SOLUTIONS))
+def test_exam_solutions_pass_hidden_and_sample_tests(pid):
+    p = PROBLEMS[pid]
+    assert run_exercise(EXAM_SOLUTIONS[pid], p["sample_tests"])["ok"]
+    assert sandbox.grade(EXAM_SOLUTIONS[pid], p["hidden_tests"])["ok"]
+    assert not sandbox.grade(p["starter"], p["hidden_tests"])["ok"]
+
+
+def test_sandbox_blocks_escape_and_infinite_loops(tmp_path):
+    secret = tmp_path / "secret.txt"
+    secret.write_text("TOP SECRET")
+    r = sandbox.grade(f"print(open({str(secret)!r}).read())", "")
+    assert not r["ok"] and "PermissionError" in r["error"]
+    assert not sandbox.grade("import subprocess", "")["ok"]
+    assert not sandbox.grade("import socket", "")["ok"]
+    assert not sandbox.grade("import os\nos.system('echo hi')", "")["ok"]
+    assert "more than" in sandbox.grade("while True:\n    pass\n", "")["error"]
+    ok = sandbox.grade('with open("mine.txt", "w") as f:\n    f.write("x")\nprint(open("mine.txt").read())', "")
+    assert ok["ok"] and ok["output"] == "x\n"  # files in its own temp folder are fine
+
+
+def test_viva_rule_based():
+    assert tutor.rule_based_viva("it works", ["sort"])["score"] < 6
+    assert tutor.rule_based_viva(GOOD_EXPLANATION, ["sort", "key", "tie", "alphabetical"])["score"] >= 6
+
+
+def test_exam_certificate_and_talent(client):
+    learner, h = signup(client, "cert@example.com", "Priya")
+    lid = learner["id"]
+    answers = {pid: {"code": code, "explanation": GOOD_EXPLANATION} for pid, code in EXAM_SOLUTIONS.items()}
+    assert client.post(f"/api/learners/{lid}/exam", json={"answers": answers}, headers=h).status_code == 403  # not eligible yet
+    master_everything(client, lid, h)
+    ex = client.get(f"/api/learners/{lid}/exam", headers=h).json()
+    assert ex["eligible"] and "hidden_tests" not in ex["problems"][0]
+
+    wrong = {**answers, "p1": {"code": EXAM["problems"][0]["starter"], "explanation": GOOD_EXPLANATION}}
+    r = client.post(f"/api/learners/{lid}/exam", json={"answers": wrong}, headers=h).json()
+    assert r["passed"] is False and r["certificate_id"] is None
+
+    r = client.post(f"/api/learners/{lid}/exam", json={"answers": answers}, headers=h).json()
+    assert r["passed"] is True, r
+    cid = r["certificate_id"]
+    cert = client.get(f"/api/certificates/{cid}").json()
+    assert cert["verified"] is True
+    subj = cert["credential"]["credentialSubject"]
+    assert subj["name"] == "Priya" and len(subj["skillTranscript"]) == len(COURSE["modules"])
+
+    tampered = json.loads(json.dumps(cert["credential"]))
+    tampered["credentialSubject"]["name"] = "Someone Else"
+    assert client.post("/api/certificates/verify", json=tampered).json()["verified"] is False
+    assert client.post("/api/certificates/verify", json=cert["credential"]).json()["verified"] is True
+    assert client.get(f"/api/learners/{lid}", headers=h).json()["certificate_id"] == cid
+
+    assert all(t["certificate_id"] != cid for t in client.get("/api/talent").json())  # private by default
+    client.patch(f"/api/learners/{lid}/settings", json={"public_profile": True}, headers=h)
+    assert any(t["certificate_id"] == cid for t in client.get("/api/talent").json())
+
+
+def test_base58_roundtrip():
+    for data in (b"", b"\0\0abc", bytes(range(64))):
+        assert credential.b58decode(credential.b58encode(data)) == data

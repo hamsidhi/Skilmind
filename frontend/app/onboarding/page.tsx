@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import CodeRunner from "@/components/CodeRunner";
 import ProfileCard from "@/components/ProfileCard";
-import { api, getCourse, learnerId, post, type Learner, type Onboarding, type Question } from "@/lib/api";
+import Link from "next/link";
+import { api, getCourse, post, session, type Learner, type Onboarding, type Question, type Session } from "@/lib/api";
 import { loadPython } from "@/lib/python";
 
-type Step = { kind: "name" } | { kind: "question"; q: Question } | { kind: "code" } | { kind: "done" };
+type Step = { kind: "name" } | { kind: "question"; q: Question } | { kind: "code" } | { kind: "account" } | { kind: "done" };
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -19,6 +20,8 @@ export default function OnboardingPage() {
   const [coding, setCoding] = useState<{ seconds: number; attempts: number } | null>(null);
   const [learner, setLearner] = useState<Learner | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   useEffect(() => {
     Promise.all([api<Onboarding>("/api/onboarding"), getCourse()])
@@ -36,21 +39,22 @@ export default function OnboardingPage() {
     { kind: "question", q: data.explanation_pick },
     { kind: "question", q: data.order_pick },
     { kind: "code" },
+    { kind: "account" },
     { kind: "done" },
   ];
   const step = steps[i];
   const next = () => setI((n) => Math.min(n + 1, steps.length - 1));
 
-  async function submit(c: { seconds: number; attempts: number } | null) {
+  async function submit() {
     setSubmitting(true);
     setError("");
     try {
-      const l = await post<Learner>("/api/learners", {
-        name: name.trim(), answers,
-        coding_seconds: c?.seconds ?? null, coding_attempts: c?.attempts ?? null,
+      const s = await post<Session>("/api/learners", {
+        name: name.trim(), email: email.trim(), password, answers,
+        coding_seconds: coding?.seconds ?? null, coding_attempts: coding?.attempts ?? null,
       });
-      learnerId.set(l.id);
-      setLearner(l);
+      session.save(s);
+      setLearner(s.learner);
       next();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -122,13 +126,30 @@ export default function OnboardingPage() {
             tests={data.coding_task.tests}
             onCheck={(r, attempts, seconds) => { if (r.ok) setCoding({ attempts, seconds }); }}
           />
-          {error && <ErrorBox message={error} />}
           <div className="flex gap-2 border-t border-line pt-4">
-            <button className="btn-primary" disabled={submitting} onClick={() => submit(coding)}>
-              {submitting ? "Building your profile…" : coding ? "See my learning style" : "Skip and see my learning style"}
-            </button>
+            <button className="btn-primary" onClick={next}>{coding ? "Continue" : "Skip this task"}</button>
           </div>
         </div>
+      )}
+
+      {step.kind === "account" && (
+        <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <h1 className="text-xl font-semibold tracking-tight">Save your progress</h1>
+          <p className="text-sm text-muted">Create your account so you can continue on any device and earn your certificate.</p>
+          <label className="block text-sm font-medium">
+            Email
+            <input type="email" required autoComplete="email" className="mt-1 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-accent"
+              value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="block text-sm font-medium">
+            Password <span className="font-normal text-muted">(at least 8 characters)</span>
+            <input type="password" required minLength={8} autoComplete="new-password" className="mt-1 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-accent"
+              value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          {error && <ErrorBox message={error} />}
+          <button className="btn-primary" disabled={submitting}>{submitting ? "Building your profile…" : "See my learning style"}</button>
+          <p className="text-sm text-muted">Already have an account? <Link href="/login" className="text-accent hover:underline">Log in</Link></p>
+        </form>
       )}
 
       {step.kind === "done" && learner && (

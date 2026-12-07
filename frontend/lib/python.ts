@@ -1,49 +1,59 @@
-// Runs learner code in the browser with Pyodide (Python compiled to WebAssembly). No server round-trip.
-const PYODIDE_VERSION = "0.26.4";
-const BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
-
+// Runs learner code in a Web Worker with Pyodide (Python compiled to WebAssembly). No server round-trip.
 export type RunResult = { ok: boolean; stage: "run" | "test"; output: string; error: string };
 
-type Py = {
-  runPython: (code: string) => unknown;
-  globals: { get: (name: string) => (...args: unknown[]) => { toJs: (o: object) => unknown; destroy?: () => void } };
-};
+const RUN_TIMEOUT_MS = 5000;
+const BOOT_TIMEOUT_MS = 60000;
 
-let ready: Promise<Py> | null = null;
-let harnessLoaded = "";
+let worker: Worker | null = null;
+let booted: Promise<void> | null = null;
+let seq = 0;
 
-function loadScript(src: string) {
-  return new Promise<void>((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error("Could not download the Python runtime. Check your internet connection."));
-    document.head.appendChild(s);
-  });
-}
-
-export function loadPython(): Promise<Py> {
-  ready ??= (async () => {
-    const w = window as unknown as { loadPyodide?: (o: object) => Promise<Py> };
-    if (!w.loadPyodide) await loadScript(BASE + "pyodide.js");
-    return w.loadPyodide!({ indexURL: BASE });
-  })().catch((e) => {
-    ready = null; // let the next click retry
+function start(): Promise<void> {
+  worker = new Worker("/pyworker.js");
+  const w = worker;
+  booted = new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Python took too long to load. Check your internet connection and try again.")), BOOT_TIMEOUT_MS);
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === "ready") { clearTimeout(timer); w.removeEventListener("message", onMsg); resolve(); }
+      if (e.data?.type === "failed") { clearTimeout(timer); reject(new Error("Could not load Python: " + e.data.error)); }
+    };
+    w.addEventListener("message", onMsg);
+    w.addEventListener("error", () => { clearTimeout(timer); reject(new Error("Could not download the Python runtime. Check your internet connection.")); });
+  }).catch((e) => {
+    reset();
     throw e;
   });
-  return ready;
+  return booted;
 }
 
-// shortcut: runs on the main thread, so an infinite loop freezes the tab; move to a Web Worker before loops are taught (module 4).
+function reset() {
+  worker?.terminate();
+  worker = null;
+  booted = null;
+}
+
+export function loadPython(): Promise<void> {
+  return booted ?? start();
+}
+
 export async function runPython(harness: string, code: string, tests = ""): Promise<RunResult> {
-  const py = await loadPython();
-  if (harnessLoaded !== harness) {
-    py.runPython(harness);
-    harnessLoaded = harness;
-  }
-  const fn = py.globals.get("skillmind_run");
-  const proxy = fn(code, tests);
-  const map = proxy.toJs({ dict_converter: Object.fromEntries }) as RunResult;
-  proxy.destroy?.();
-  return map;
+  await loadPython();
+  const w = worker!;
+  const id = ++seq;
+  return new Promise<RunResult>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      w.removeEventListener("message", onMsg);
+      reset(); // kill the stuck interpreter; the next run boots a fresh one
+      resolve({ ok: false, stage: tests ? "test" : "run", output: "", error: `Your code ran for more than ${RUN_TIMEOUT_MS / 1000} seconds and was stopped. Check for a loop that never ends.` });
+    }, RUN_TIMEOUT_MS);
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.id !== id) return;
+      clearTimeout(timer);
+      w.removeEventListener("message", onMsg);
+      if (e.data.error) reject(new Error(e.data.error));
+      else resolve(e.data.result as RunResult);
+    };
+    w.addEventListener("message", onMsg);
+    w.postMessage({ id, harness, code, tests });
+  });
 }
