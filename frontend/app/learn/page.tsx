@@ -1,0 +1,103 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import ProfileCard from "@/components/ProfileCard";
+import { api, ApiError, getCourse, learnerId, MASTERED, type Course, type Learner } from "@/lib/api";
+
+export default function LearnPage() {
+  const [learner, setLearner] = useState<Learner | null>(null);
+  const [course, setCourse] = useState<Course | null>(null);
+  const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    (async () => {
+      const id = learnerId.get();
+      if (!id) return setMissing(true);
+      try {
+        const [l, c] = await Promise.all([api<Learner>(`/api/learners/${id}`), getCourse()]);
+        setLearner(l);
+        setCourse(c);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) { learnerId.clear(); setMissing(true); }
+        else setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+  }, []);
+
+  if (missing) return (
+    <div className="card mx-auto max-w-lg space-y-3 text-center">
+      <h1 className="text-xl font-semibold">Let’s find your learning style first</h1>
+      <p className="text-sm text-muted">A 5-minute check-in shapes every lesson to how you learn.</p>
+      <Link href="/onboarding" className="btn-primary">Start the check-in</Link>
+    </div>
+  );
+  if (error) return <p role="alert" className="rounded-xl bg-bad-soft px-4 py-3 text-sm text-bad">{error}</p>;
+  if (!learner || !course) return <p className="text-muted">Loading…</p>;
+
+  const order = course.modules.flatMap((m) => m.concepts.map((c) => c.id));
+  const nextIdx = learner.next_concept ? order.indexOf(learner.next_concept) : order.length;
+  const done = order.filter((id) => learner.mastery[id] >= MASTERED).length;
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+      <div className="space-y-6">
+        <div>
+          <p className="eyebrow">Welcome back, {learner.name}</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{course.title}</h1>
+          <p className="mt-2 text-sm text-muted">{done} of {order.length} concepts mastered</p>
+          <div className="mt-3 h-2 rounded-full bg-stone-200">
+            <div className="h-2 rounded-full bg-good transition-all" style={{ width: `${(done / order.length) * 100}%` }} />
+          </div>
+        </div>
+        {learner.completed ? (
+          <div className="card border-good bg-good-soft">
+            <h2 className="font-semibold text-good">You’ve mastered modules 1–3!</h2>
+            <p className="mt-1 text-sm">Modules 4–10 and the final certification project are coming next.</p>
+          </div>
+        ) : (
+          <Link href={`/learn/${learner.next_concept}`} className="btn-primary px-6 py-3 text-base">
+            {done === 0 ? "Start your first lesson" : "Continue where you left off"} →
+          </Link>
+        )}
+        {course.modules.map((m, mi) => (
+          <section key={m.id} className="card">
+            <p className="eyebrow">Module {mi + 1}</p>
+            <h2 className="mt-1 text-lg font-semibold">{m.title}</h2>
+            <ol className="mt-4 divide-y divide-line">
+              {m.concepts.map((c) => {
+                const idx = order.indexOf(c.id);
+                const mastered = learner.mastery[c.id] >= MASTERED;
+                const open = idx <= nextIdx;
+                const pct = Math.round(learner.mastery[c.id] * 100);
+                return (
+                  <li key={c.id} className="flex items-center justify-between gap-3 py-3">
+                    <div className="flex items-center gap-3">
+                      <span aria-hidden className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs ${mastered ? "bg-good text-white" : open ? "border-2 border-accent" : "border border-line text-muted"}`}>
+                        {mastered ? "✓" : open ? "" : "🔒"}
+                      </span>
+                      {open ? (
+                        <Link href={`/learn/${c.id}`} className="font-medium hover:text-accent">{c.title}</Link>
+                      ) : (
+                        <span className="text-muted">{c.title}</span>
+                      )}
+                    </div>
+                    <span className="text-xs text-muted">{mastered ? "Mastered" : open && pct > 0 ? `${pct}%` : open ? "Up next" : "Locked"}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        ))}
+      </div>
+      <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+        <ProfileCard learner={learner} />
+        <button type="button" className="text-xs text-muted hover:text-ink" onClick={() => { learnerId.clear(); router.push("/onboarding"); }}>
+          Not {learner.name}? Start over
+        </button>
+      </aside>
+    </div>
+  );
+}

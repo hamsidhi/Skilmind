@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-paper: #faf8f5;
+  --color-ink: #1c1917;
+  --color-muted: #78716c;
+  --color-line: #e7e2db;
+  --color-accent: #4338ca;
+  --color-accent-soft: #eef0ff;
+  --color-good: #15803d;
+  --color-good-soft: #ecfdf3;
+  --color-bad: #b91c1c;
+  --color-bad-soft: #fef2f2;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@utility card {
+    @apply rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(28,25,23,0.04)];
+}
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition
+      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
+      disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+    @apply btn bg-accent text-white hover:bg-indigo-800;
+}
+@utility btn-ghost {
+    @apply btn border border-line bg-white text-ink hover:bg-stone-50;
+}
+.choice {
+    @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-left text-[15px] transition
+      hover:border-accent hover:bg-accent-soft
+      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+}
+.choice[aria-pressed="true"] {
+    @apply border-accent bg-accent-soft;
+}
+@utility eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.12em] text-muted;
+}
+
+/* Lesson markdown */
+.lesson { @apply text-[16px] leading-7; }
+.lesson h2 { @apply mt-8 mb-3 text-lg font-semibold first:mt-0; }
+.lesson h3 { @apply mt-6 mb-2 font-semibold; }
+.lesson p { @apply my-3; }
+.lesson ul { @apply my-3 list-disc space-y-1 pl-6; }
+.lesson ol { @apply my-3 list-decimal space-y-1 pl-6; }
+.lesson strong { @apply font-semibold; }
+.lesson code { @apply rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[0.88em]; }
+.lesson pre { @apply my-4 overflow-x-auto rounded-xl bg-stone-900 p-4 text-[14px] leading-6 text-stone-100; }
+.lesson pre code { @apply bg-transparent p-0 text-inherit; }
+.lesson blockquote { @apply my-4 border-l-4 border-accent pl-4 text-muted; }

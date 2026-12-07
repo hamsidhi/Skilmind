@@ -1,0 +1,320 @@
+{
+  "id": "python-basics",
+  "title": "Python Foundations",
+  "modules": [
+    {
+      "id": "m1",
+      "title": "Getting Started with Python",
+      "concepts": [
+        {
+          "id": "m1c1",
+          "title": "Your first program: print()",
+          "objectives": ["Run a Python program", "Use print() to show text and numbers", "Print several values on one line"],
+          "facts": [
+            "Python runs your code top to bottom, one line at a time.",
+            "print() shows whatever you put inside the brackets.",
+            "Text (a string) must be inside quotes: \"Hello\" or 'Hello'. Numbers need no quotes.",
+            "print(\"a\", \"b\") prints several values separated by a space.",
+            "Each print() call starts on a new line."
+          ],
+          "hook": "Your friend's shop needs a receipt header printed on screen: the shop name on one line and 'Thank you for shopping!' on the next. Two lines of code will do it.",
+          "analogy": "print() is like a loudspeaker: whatever you hand it, it announces to the screen exactly as given.",
+          "formal": "print(*objects, sep=' ', end='\\n') writes the string form of each object to standard output, separated by sep and followed by end.",
+          "example": "print(\"Sharma General Store\")\nprint(\"Thank you for shopping!\")\nprint(\"Items:\", 3)",
+          "example_output": "Sharma General Store\nThank you for shopping!\nItems: 3",
+          "pitfall": "Forgetting quotes around text: print(Hello) gives a NameError because Python thinks Hello is a variable.",
+          "exercise": {
+            "prompt": "Print exactly two lines: first `Hello, SkillMind!` and then `I am learning Python`.",
+            "starter": "# Write your two print() lines below\n",
+            "tests": "assert __out == \"Hello, SkillMind!\\nI am learning Python\\n\", \"Expected two lines: 'Hello, SkillMind!' then 'I am learning Python' (check spelling and punctuation).\""
+          },
+          "quiz": [
+            {"q": "What does print(\"5\" , 5) show?", "options": ["5 5", "55", "10", "An error"], "answer": 0, "why": "print() separates multiple values with a space; one is text, one is a number, both look like 5."},
+            {"q": "Why does print(Hello) fail?", "options": ["print needs two arguments", "Hello has no quotes, so Python looks for a variable named Hello", "Capital letters are not allowed", "print only works with numbers"], "answer": 1, "why": "Text needs quotes. Without them Python treats Hello as a variable name that doesn't exist."}
+          ]
+        },
+        {
+          "id": "m1c2",
+          "title": "Comments and reading errors",
+          "objectives": ["Write comments with #", "Read a Python error message and find the line that failed"],
+          "facts": [
+            "Anything after # on a line is a comment; Python ignores it.",
+            "Comments explain *why* code exists, for humans reading it later.",
+            "When code fails, Python prints a traceback; the last line names the error type and message.",
+            "The traceback shows the line number where the error happened.",
+            "Common beginner errors: SyntaxError (code not written correctly), NameError (unknown name), TypeError (wrong kind of value)."
+          ],
+          "hook": "A teammate sends you a script that crashes with `NameError: name 'totl' is not defined` on line 4. Finding and fixing it takes 10 seconds once you know how to read the error.",
+          "analogy": "An error message is like a delivery note saying 'house number 4 not found': it tells you what went wrong and exactly where to look.",
+          "formal": "A traceback lists the call stack at the point an exception was raised; its final line has the form ExceptionType: message.",
+          "example": "# Calculate the bill\nprice = 120   # price of one item\nprint(price * 2)  # two items",
+          "example_output": "240",
+          "pitfall": "Reading only the first line of a traceback. The useful part is usually the LAST line (error type) and the line number just above it.",
+          "exercise": {
+            "prompt": "This code has a bug. Fix it so it prints `Total: 300`. Keep the comment line.\n\n```python\n# total of two items\ntotal = 150 + 150\nprint(\"Total:\", totl)\n```",
+            "starter": "# total of two items\ntotal = 150 + 150\nprint(\"Total:\", totl)\n",
+            "tests": "assert __out == \"Total: 300\\n\", \"It should print 'Total: 300'. Look at the variable name used in print().\"\nassert '#' in __code, \"Keep the comment line starting with #.\""
+          },
+          "quiz": [
+            {"q": "Which line is ignored by Python?", "options": ["print('#hello')", "# print('hello')", "x = 5 # five", "None of these"], "answer": 1, "why": "A line starting with # is entirely a comment. In option 1 the # is inside a string, so it's printed."},
+            {"q": "`NameError: name 'totl' is not defined` most likely means…", "options": ["Python is not installed", "A variable name is misspelled or used before it was created", "You divided by zero", "A comment is wrong"], "answer": 1, "why": "NameError = Python can't find that name. Usually a typo or using a variable before assigning it."}
+          ]
+        },
+        {
+          "id": "m1c3",
+          "title": "Input and f-strings",
+          "objectives": ["Understand that input() returns text", "Build messages with f-strings"],
+          "facts": [
+            "input(\"Question? \") waits for the user to type and returns what they typed as a string.",
+            "Whatever input() returns is always text, even if the user types a number.",
+            "An f-string puts values inside text: f\"Hi {name}\" replaces {name} with the value of name.",
+            "Expressions work inside the braces: f\"{2 + 3}\" gives \"5\"."
+          ],
+          "hook": "You want a greeting that uses the learner's name and city: 'Welcome Priya from Pune!'. f-strings make this one clean line.",
+          "analogy": "An f-string is a fill-in-the-blanks form: the {braces} are blanks, and Python fills each one with the current value.",
+          "formal": "A formatted string literal (prefix f) evaluates each {expression} at runtime and inserts its str() representation.",
+          "example": "name = \"Priya\"\ncity = \"Pune\"\nprint(f\"Welcome {name} from {city}!\")",
+          "example_output": "Welcome Priya from Pune!",
+          "pitfall": "Forgetting the f: \"Welcome {name}\" prints the braces literally instead of the value.",
+          "exercise": {
+            "prompt": "Complete the function `greet(name, city)` so it RETURNS (not prints) the text `Welcome <name> from <city>!` using an f-string. Example: greet(\"Aman\", \"Delhi\") returns `Welcome Aman from Delhi!`.",
+            "starter": "def greet(name, city):\n    # return an f-string here\n    pass\n",
+            "tests": "assert greet(\"Aman\", \"Delhi\") == \"Welcome Aman from Delhi!\", f\"greet('Aman','Delhi') returned {greet('Aman','Delhi')!r}\"\nassert greet(\"Riya\", \"Goa\") == \"Welcome Riya from Goa!\", \"Check spacing and the exclamation mark.\""
+          },
+          "quiz": [
+            {"q": "The user types 25 into input(). What type is the result?", "options": ["int", "float", "str (text)", "bool"], "answer": 2, "why": "input() always returns text. Convert it with int() if you need a number."},
+            {"q": "name = 'Sam'. What does print(\"Hi {name}\") show?", "options": ["Hi Sam", "Hi {name}", "An error", "Hi name"], "answer": 1, "why": "Without the f prefix it's a normal string, so the braces are printed as-is."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m2",
+      "title": "Variables and Data Types",
+      "concepts": [
+        {
+          "id": "m2c1",
+          "title": "Variables",
+          "objectives": ["Create and update variables", "Choose clear variable names"],
+          "facts": [
+            "A variable is a name that refers to a value: score = 10.",
+            "= means 'assign', not 'equals'. The right side is computed first, then stored in the name on the left.",
+            "A variable can be reassigned: score = score + 5 updates it.",
+            "Names can contain letters, digits and _, cannot start with a digit, and are case-sensitive (Age and age differ).",
+            "Good names describe the value: monthly_salary is better than x."
+          ],
+          "hook": "You're tracking a learner's streak. Each day they study, the streak goes up by 1. A single variable that you keep updating handles it.",
+          "analogy": "A variable is a labelled jar: the label is the name, and you can empty the jar and put a new value in any time.",
+          "formal": "Assignment binds a name to an object in the current namespace; rebinding the name makes it refer to a new object.",
+          "example": "streak = 3\nstreak = streak + 1\nprint(\"Streak:\", streak)",
+          "example_output": "Streak: 4",
+          "pitfall": "Using a variable before assigning it causes NameError. Also 2nd_place is an invalid name because it starts with a digit.",
+          "exercise": {
+            "prompt": "Create a variable `coins` with value 50. Then add 25 to it (update the same variable). Finally create `doubled` equal to coins times 2.",
+            "starter": "# create coins, add 25 to it, then make doubled\n",
+            "tests": "assert 'coins' in dir() and coins == 75, \"coins should be 50 + 25 = 75\"\nassert 'doubled' in dir() and doubled == 150, \"doubled should be coins * 2 = 150\""
+          },
+          "quiz": [
+            {"q": "x = 5, then x = x + 2. What is x?", "options": ["5", "2", "7", "Error"], "answer": 2, "why": "The right side (5 + 2) is computed first, then stored back into x."},
+            {"q": "Which is a valid variable name?", "options": ["2total", "total-amount", "total_amount", "total amount"], "answer": 2, "why": "Only letters, digits and underscores; can't start with a digit; no spaces or hyphens."}
+          ]
+        },
+        {
+          "id": "m2c2",
+          "title": "Numbers: int and float",
+          "objectives": ["Tell int and float apart", "Convert text to numbers with int() and float()"],
+          "facts": [
+            "int is a whole number (7, -3). float has a decimal point (7.5, 2.0).",
+            "type(x) tells you the type of a value.",
+            "int(\"42\") converts text to an integer; float(\"3.5\") converts text to a float.",
+            "Dividing with / always gives a float: 10 / 2 is 5.0.",
+            "Floats can show tiny rounding errors: 0.1 + 0.2 is 0.30000000000000004. Use round() to display them."
+          ],
+          "hook": "A user types their age into a form and you want to know their age next year. input() gives \"21\" as text, so you must convert it to a number before adding 1.",
+          "analogy": "int is counting whole mangoes; float is measuring juice in litres, where 1.5 makes sense.",
+          "formal": "int represents arbitrary-precision integers; float represents IEEE-754 double-precision numbers, so some decimals are approximate.",
+          "example": "age_text = \"21\"\nage = int(age_text)\nprint(age + 1)\nprint(type(7), type(7.0))",
+          "example_output": "22\n<class 'int'> <class 'float'>",
+          "pitfall": "\"21\" + 1 raises a TypeError because you can't add text and a number. Convert first with int().",
+          "exercise": {
+            "prompt": "Complete `next_year_age(age_text)`: it receives an age as TEXT (like \"21\") and must RETURN the age next year as an int (22).",
+            "starter": "def next_year_age(age_text):\n    pass\n",
+            "tests": "assert next_year_age(\"21\") == 22, f\"next_year_age('21') returned {next_year_age('21')!r}, expected 22\"\nassert isinstance(next_year_age(\"9\"), int), \"Return an int, not text.\""
+          },
+          "quiz": [
+            {"q": "What is 10 / 4?", "options": ["2", "2.5", "3", "2.0"], "answer": 1, "why": "/ is true division and always returns a float: 2.5."},
+            {"q": "What does int(\"7\") + 3 give?", "options": ["\"73\"", "10", "Error", "7.3"], "answer": 1, "why": "int(\"7\") turns the text into the number 7, then 7 + 3 = 10."}
+          ]
+        },
+        {
+          "id": "m2c3",
+          "title": "Strings",
+          "objectives": ["Join and repeat strings", "Use len(), indexing and common string methods"],
+          "facts": [
+            "Strings are text in quotes. + joins them: \"Py\" + \"thon\" is \"Python\".",
+            "* repeats: \"ha\" * 3 is \"hahaha\".",
+            "len(s) gives the number of characters.",
+            "Indexing starts at 0: s[0] is the first character, s[-1] the last.",
+            "Methods: s.upper(), s.lower(), s.strip() removes spaces at both ends, s.replace(a, b)."
+          ],
+          "hook": "Users type their email in a sign-up form as '  Riya@Mail.COM '. Before saving it, you need it clean: no extra spaces and all lowercase.",
+          "analogy": "A string is a row of numbered beads starting at bead 0; methods are tools that give you a new, modified row.",
+          "formal": "str is an immutable sequence of Unicode code points; methods like lower() return new strings rather than modifying the original.",
+          "example": "email = \"  Riya@Mail.COM \"\nclean = email.strip().lower()\nprint(clean, len(clean), clean[0])",
+          "example_output": "riya@mail.com 13 r",
+          "pitfall": "Strings are immutable: email.lower() alone does nothing to email. You must store the result: email = email.lower().",
+          "exercise": {
+            "prompt": "Complete `clean_email(raw)` so it RETURNS the email with surrounding spaces removed and all lowercase. clean_email(\"  Riya@Mail.COM \") returns `riya@mail.com`.",
+            "starter": "def clean_email(raw):\n    pass\n",
+            "tests": "assert clean_email(\"  Riya@Mail.COM \") == \"riya@mail.com\", f\"Got {clean_email('  Riya@Mail.COM ')!r}\"\nassert clean_email(\"A@B.IN\") == \"a@b.in\", \"Lowercase everything.\""
+          },
+          "quiz": [
+            {"q": "s = \"Python\". What is s[1]?", "options": ["P", "y", "t", "Error"], "answer": 1, "why": "Indexing starts at 0, so s[0] is 'P' and s[1] is 'y'."},
+            {"q": "What is len(\"hi there\")?", "options": ["7", "8", "2", "9"], "answer": 1, "why": "The space counts as a character: h,i,space,t,h,e,r,e = 8."}
+          ]
+        },
+        {
+          "id": "m2c4",
+          "title": "Booleans and type conversion",
+          "objectives": ["Use True and False", "Convert between types with int(), float(), str(), bool()"],
+          "facts": [
+            "bool has exactly two values: True and False (capital T and F).",
+            "Comparisons produce booleans: 5 > 3 is True.",
+            "str(10) turns a number into text, so it can be joined with other text.",
+            "bool(0), bool(\"\") and bool(None) are False; most other values are True.",
+            "Converting invalid text fails: int(\"abc\") raises ValueError."
+          ],
+          "hook": "You build a scoreboard message: 'Score: ' + 95 crashes. Converting 95 to text first fixes it, and a True/False flag decides whether to show 'Passed'.",
+          "analogy": "A boolean is a light switch: only ON (True) or OFF (False), nothing in between.",
+          "formal": "bool is a subclass of int (True == 1, False == 0); truthiness of an object is determined by __bool__ or __len__.",
+          "example": "score = 95\npassed = score >= 40\nprint(\"Score: \" + str(score), passed)",
+          "example_output": "Score: 95 True",
+          "pitfall": "Writing true or false in lowercase gives a NameError. Python booleans are True and False.",
+          "exercise": {
+            "prompt": "Complete `result_line(score)`: RETURN the text `Score: <score> | Passed: <True/False>` where Passed is True if score is 40 or more. Example: result_line(95) returns `Score: 95 | Passed: True`.",
+            "starter": "def result_line(score):\n    passed = ...\n    return ...\n",
+            "tests": "assert result_line(95) == \"Score: 95 | Passed: True\", f\"Got {result_line(95)!r}\"\nassert result_line(39) == \"Score: 39 | Passed: False\", f\"Got {result_line(39)!r}\"\nassert result_line(40) == \"Score: 40 | Passed: True\", \"40 counts as passed.\""
+          },
+          "quiz": [
+            {"q": "What is bool(\"\")?", "options": ["True", "False", "Error", "None"], "answer": 1, "why": "An empty string is 'falsy'; any non-empty string is True."},
+            {"q": "Which fixes \"Age: \" + 21?", "options": ["\"Age: \" + str(21)", "\"Age: \" + int(21)", "\"Age: \" - 21", "It already works"], "answer": 0, "why": "You can only join text with text, so convert 21 to a string."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m3",
+      "title": "Operators",
+      "concepts": [
+        {
+          "id": "m3c1",
+          "title": "Arithmetic operators",
+          "objectives": ["Use + - * / // % **", "Know when to use // and %"],
+          "facts": [
+            "+ add, - subtract, * multiply, / divide (float result).",
+            "// is floor division: 17 // 5 is 3 (whole groups).",
+            "% is remainder (modulo): 17 % 5 is 2 (what's left over).",
+            "** is power: 2 ** 3 is 8.",
+            "x % 2 == 0 is the classic test for an even number."
+          ],
+          "hook": "You have 17 learners and teams of 5. How many full teams, and how many learners are left without a team? // and % answer it instantly.",
+          "analogy": "// tells you how many full boxes you can pack; % tells you how many items are left on the table.",
+          "formal": "For integers a and b (b != 0): a == (a // b) * b + (a % b), with // rounding towards negative infinity.",
+          "example": "learners = 17\nteam_size = 5\nprint(learners // team_size, learners % team_size)\nprint(2 ** 10)",
+          "example_output": "3 2\n1024",
+          "pitfall": "Using / when you need whole groups: 17 / 5 is 3.4, not 3. Use // for whole groups.",
+          "exercise": {
+            "prompt": "Complete `teams(people, size)` so it RETURNS a pair `(full_teams, leftover)`. teams(17, 5) returns (3, 2).",
+            "starter": "def teams(people, size):\n    pass\n",
+            "tests": "assert teams(17, 5) == (3, 2), f\"teams(17,5) returned {teams(17,5)!r}\"\nassert teams(20, 4) == (5, 0), \"20 people in teams of 4 is 5 teams, 0 left.\""
+          },
+          "quiz": [
+            {"q": "What is 17 % 5?", "options": ["3", "2", "3.4", "0"], "answer": 1, "why": "5 goes into 17 three times (15), leaving a remainder of 2."},
+            {"q": "What is 2 ** 3?", "options": ["6", "8", "9", "5"], "answer": 1, "why": "** is power: 2 × 2 × 2 = 8."}
+          ]
+        },
+        {
+          "id": "m3c2",
+          "title": "Comparison operators",
+          "objectives": ["Compare values with == != < > <= >=", "Avoid mixing up = and =="],
+          "facts": [
+            "Comparisons return True or False.",
+            "== checks equality; = assigns. They are different.",
+            "!= means 'not equal'.",
+            "< > <= >= compare order; strings compare alphabetically.",
+            "Comparisons can be chained: 18 <= age <= 60."
+          ],
+          "hook": "An exam portal must decide if a learner is eligible: age between 18 and 60 inclusive. One chained comparison does it.",
+          "analogy": "A comparison is a yes/no question you ask Python, and it always answers True or False.",
+          "formal": "Comparison operators evaluate to bool; a < b < c is evaluated as (a < b) and (b < c), with b evaluated once.",
+          "example": "age = 25\nprint(age == 25, age != 30)\nprint(18 <= age <= 60)",
+          "example_output": "True True\nTrue",
+          "pitfall": "Writing if age = 18: is a SyntaxError. Use == to compare.",
+          "exercise": {
+            "prompt": "Complete `is_eligible(age)` so it RETURNS True if age is from 18 to 60 (both included), else False.",
+            "starter": "def is_eligible(age):\n    pass\n",
+            "tests": "assert is_eligible(18) is True and is_eligible(60) is True, \"18 and 60 are both eligible.\"\nassert is_eligible(17) is False and is_eligible(61) is False, \"17 and 61 are not eligible.\"\nassert is_eligible(30) is True, \"30 is eligible.\""
+          },
+          "quiz": [
+            {"q": "What does 5 == 5.0 return?", "options": ["True", "False", "Error", "5"], "answer": 0, "why": "== compares values, and 5 and 5.0 are numerically equal."},
+            {"q": "Which checks 'x is not 10'?", "options": ["x =! 10", "x != 10", "x <> 10", "not x = 10"], "answer": 1, "why": "!= is Python's 'not equal' operator."}
+          ]
+        },
+        {
+          "id": "m3c3",
+          "title": "Logical operators",
+          "objectives": ["Combine conditions with and, or, not"],
+          "facts": [
+            "and is True only if both sides are True.",
+            "or is True if at least one side is True.",
+            "not flips True to False and vice versa.",
+            "Python stops early (short-circuits): in A and B, if A is False, B isn't checked.",
+            "Use brackets to make mixed conditions clear: (a or b) and c."
+          ],
+          "hook": "A scholarship rule: give it if marks are 85+ AND attendance is 75%+, OR if the student is a state topper. Logical operators turn that sentence directly into code.",
+          "analogy": "and is a door with two locks (both keys needed); or is a door with two separate entrances (either works).",
+          "formal": "and/or return one of their operands based on truthiness, evaluating left to right with short-circuiting; not always returns a bool.",
+          "example": "marks, attendance, topper = 90, 70, False\nprint(marks >= 85 and attendance >= 75)\nprint((marks >= 85 and attendance >= 75) or topper)",
+          "example_output": "False\nFalse",
+          "pitfall": "x == 1 or 2 is always truthy because it means (x == 1) or 2. Write x == 1 or x == 2.",
+          "exercise": {
+            "prompt": "Complete `gets_scholarship(marks, attendance, topper)`: RETURN True if (marks >= 85 and attendance >= 75) or topper is True.",
+            "starter": "def gets_scholarship(marks, attendance, topper):\n    pass\n",
+            "tests": "assert gets_scholarship(90, 80, False) is True, \"High marks and attendance should qualify.\"\nassert gets_scholarship(90, 70, False) is False, \"Low attendance and not topper: no scholarship.\"\nassert gets_scholarship(50, 50, True) is True, \"A topper always qualifies.\""
+          },
+          "quiz": [
+            {"q": "What is True and False?", "options": ["True", "False", "Error", "None"], "answer": 1, "why": "and needs both sides True."},
+            {"q": "What is not (3 > 5)?", "options": ["True", "False", "3", "Error"], "answer": 0, "why": "3 > 5 is False, and not flips it to True."}
+          ]
+        },
+        {
+          "id": "m3c4",
+          "title": "Assignment shortcuts and precedence",
+          "objectives": ["Use += -= *= shortcuts", "Predict the order in which operators run"],
+          "facts": [
+            "x += 5 is shorthand for x = x + 5. Also -=, *=, /=.",
+            "Precedence (high to low): ** then * / // % then + - then comparisons then not, and, or.",
+            "2 + 3 * 4 is 14, not 20, because * runs before +.",
+            "Brackets override precedence: (2 + 3) * 4 is 20.",
+            "When in doubt, add brackets to make intent clear."
+          ],
+          "hook": "A shopping cart: price 200, quantity 3, then a flat 50 discount. Is it 200 * 3 - 50 or 200 * (3 - 50)? Precedence decides, and getting it wrong costs real money.",
+          "analogy": "Precedence is like BODMAS from school maths: some operations always go first unless brackets say otherwise.",
+          "formal": "Operator precedence and associativity define how expressions are parsed; ** is right-associative, most others are left-associative.",
+          "example": "total = 0\ntotal += 200 * 3\ntotal -= 50\nprint(total, 2 + 3 * 4, (2 + 3) * 4)",
+          "example_output": "550 14 20",
+          "pitfall": "-2 ** 2 is -4, not 4, because ** binds tighter than the minus sign. Write (-2) ** 2 for 4.",
+          "exercise": {
+            "prompt": "Complete `cart_total(price, qty, discount)`: start `total = 0`, use `+=` to add price × qty, then `-=` to subtract the discount, and RETURN total. cart_total(200, 3, 50) returns 550.",
+            "starter": "def cart_total(price, qty, discount):\n    total = 0\n    # use += and -= here\n    return total\n",
+            "tests": "assert cart_total(200, 3, 50) == 550, f\"cart_total(200,3,50) returned {cart_total(200,3,50)!r}\"\nassert cart_total(99, 1, 0) == 99, \"No discount case.\"\nassert '+=' in __code and '-=' in __code, \"Use the += and -= shortcuts.\""
+          },
+          "quiz": [
+            {"q": "What is 10 - 2 * 3?", "options": ["24", "4", "14", "6"], "answer": 1, "why": "* runs first: 2 * 3 = 6, then 10 - 6 = 4."},
+            {"q": "x = 4; x *= 3. What is x?", "options": ["7", "12", "43", "1"], "answer": 1, "why": "x *= 3 means x = x * 3 = 12."}
+          ]
+        }
+      ]
+    }
+  ]
+}
