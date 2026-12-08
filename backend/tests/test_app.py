@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import credential, mastery, profile, sandbox, tutor
-from app.grader import run_exercise
+from app.grader import run_cases, run_exercise
 from app.main import BY_ID, CONCEPTS, COURSE, EXAM, PROBLEMS, app
 
 # A correct solution for every exercise: proves each exercise is solvable and its tests are right.
@@ -221,11 +221,56 @@ GOOD_EXPLANATION = ("I sort the names with sorted and a key lambda using negativ
 def test_exam_solutions_pass_hidden_and_sample_tests(pid):
     p = PROBLEMS[pid]
     assert run_exercise(EXAM_SOLUTIONS[pid], p["sample_tests"])["ok"]
-    assert sandbox.grade(EXAM_SOLUTIONS[pid], p["hidden_tests"])["ok"]
-    assert not sandbox.grade(p["starter"], p["hidden_tests"])["ok"]
+    values = run_cases(EXAM_SOLUTIONS[pid], [c["run"] for c in p["hidden_cases"]])["values"]
+    assert [json.loads(v) for v in values] == [c["expect"] for c in p["hidden_cases"]]
+    assert sandbox.grade_cases(EXAM_SOLUTIONS[pid], p["hidden_cases"])["ok"]
+    assert not sandbox.grade_cases(p["starter"], p["hidden_cases"])["ok"]
 
 
-def test_sandbox_blocks_escape_and_infinite_loops(tmp_path):
+HAS_DENO = sandbox.deno_path() is not None
+needs_deno = pytest.mark.skipif(not HAS_DENO, reason="run `npm install` in backend/sandbox")
+
+
+@needs_deno
+def test_deno_sandbox_blocks_host_access():
+    attacks = [
+        "import js; js.Function('return Deno.readTextFileSync(\"C:/Windows/win.ini\")')()",
+        "import js; js.Function('return Deno.readTextFileSync(\"/etc/passwd\")')()",
+        "import js; js.Function('return Deno.writeTextFileSync(\"pwned.txt\", \"x\")')()",
+        "import js; js.Function('return Deno.env.toObject()')()",
+        "import js; js.Function('return new Deno.Command(\"C:/Windows/System32/cmd.exe\").outputSync()')()",
+        "import js; js.Function('return new Deno.Command(\"/bin/sh\").outputSync()')()",
+    ]
+    for code in attacks:
+        r = sandbox.grade(code, "")
+        assert not r["ok"] and "NotCapable" in r["error"], (code, r)
+    # network, ffi etc. are async or indirect; check that Deno grants nothing (with --no-prompt, "prompt" means denied)
+    perms = sandbox.grade("import js; print(js.Function('return [\"read\",\"write\",\"net\",\"env\",\"run\",\"ffi\",\"sys\",\"import\"]"
+                          ".map(n => Deno.permissions.querySync({name: n}).state).join(\" \")')())", "")
+    assert perms["ok"] and "granted" not in perms["output"] and perms["output"].count("prompt") == 8, perms
+    assert not Path("pwned.txt").exists()
+    assert "too long" in sandbox.grade(LOOP, "")["error"]
+
+
+LOOP = "while True:\n    pass\n"
+
+
+def test_exam_grading_cannot_be_forged():
+    cases = PROBLEMS["p1"]["hidden_cases"]
+    always_equal = "class Any:\n    def __eq__(self, o): return True\ndef top_scorers(s, n):\n    return Any()\n"
+    assert not sandbox.grade_cases(always_equal, cases)["ok"]
+    hardcoded = 'def top_scorers(s, n):\n    return ["Asha", "Meera", "John"]\n'  # passes the sample, not the hidden cases
+    assert not sandbox.grade_cases(hardcoded, cases)["ok"]
+    if HAS_DENO:  # writes a fake "all passed" straight to the grader's output, then exits
+        forged = ("import js\njs.Function('Deno.stdout.writeSync(new TextEncoder().encode(\"\\\\u0000RESULT\" + "
+                  "JSON.stringify({ok: true, error: \"\", output: \"\", values: [\"1\", \"1\", \"1\", \"1\", \"1\"]}))); Deno.exit(0)')()\n")
+        assert not sandbox.grade_cases(forged, cases)["ok"]
+        forged_right_shape = forged.replace('[\\"1\\", \\"1\\", \\"1\\", \\"1\\", \\"1\\"]', "[]")
+        assert not sandbox.grade_cases(forged_right_shape, cases)["ok"]
+
+
+def test_fallback_jail_blocks_escape_and_infinite_loops(tmp_path, monkeypatch):
+    monkeypatch.setattr(sandbox, "deno_path", lambda: None)
     secret = tmp_path / "secret.txt"
     secret.write_text("TOP SECRET")
     r = sandbox.grade(f"print(open({str(secret)!r}).read())", "")
@@ -233,9 +278,11 @@ def test_sandbox_blocks_escape_and_infinite_loops(tmp_path):
     assert not sandbox.grade("import subprocess", "")["ok"]
     assert not sandbox.grade("import socket", "")["ok"]
     assert not sandbox.grade("import os\nos.system('echo hi')", "")["ok"]
-    assert "more than" in sandbox.grade("while True:\n    pass\n", "")["error"]
-    ok = sandbox.grade('with open("mine.txt", "w") as f:\n    f.write("x")\nprint(open("mine.txt").read())', "")
-    assert ok["ok"] and ok["output"] == "x\n"  # files in its own temp folder are fine
+    assert "too long" in sandbox.grade(LOOP, "")["error"]
+    assert sandbox.grade_cases(EXAM_SOLUTIONS["p3"], PROBLEMS["p3"]["hidden_cases"])["ok"]
+    monkeypatch.setenv("SKILLMIND_ENV", "production")
+    with pytest.raises(RuntimeError):
+        sandbox.grade("print(1)", "")
 
 
 def test_viva_rule_based():
@@ -250,7 +297,7 @@ def test_exam_certificate_and_talent(client):
     assert client.post(f"/api/learners/{lid}/exam", json={"answers": answers}, headers=h).status_code == 403  # not eligible yet
     master_everything(client, lid, h)
     ex = client.get(f"/api/learners/{lid}/exam", headers=h).json()
-    assert ex["eligible"] and "hidden_tests" not in ex["problems"][0]
+    assert ex["eligible"] and "hidden_cases" not in ex["problems"][0]
 
     wrong = {**answers, "p1": {"code": EXAM["problems"][0]["starter"], "explanation": GOOD_EXPLANATION}}
     r = client.post(f"/api/learners/{lid}/exam", json={"answers": wrong}, headers=h).json()
@@ -278,3 +325,78 @@ def test_exam_certificate_and_talent(client):
 def test_base58_roundtrip():
     for data in (b"", b"\0\0abc", bytes(range(64))):
         assert credential.b58decode(credential.b58encode(data)) == data
+
+
+# ---------- Phase 4: login safety, admin, feedback ----------
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    from app import auth
+    auth._hits.clear()
+
+
+def test_email_verification_and_exam_gate(client, monkeypatch):
+    r = client.post("/api/learners", json={"name": "Vee", "email": "vee@example.com", "password": "correct-horse-1", "answers": ALL_ANSWERS})
+    body = r.json()
+    lid, h = body["learner"]["id"], {"Authorization": f"Bearer {body['token']}"}
+    assert body["learner"]["email_verified"] is False and "/verify?token=" in body["dev_link"]
+    master_everything(client, lid, h)
+    answers = {pid: {"code": code, "explanation": GOOD_EXPLANATION} for pid, code in EXAM_SOLUTIONS.items()}
+    monkeypatch.setenv("SMTP_HOST", "smtp.invalid")  # once email works, the certificate needs a verified address
+    monkeypatch.setattr("app.mailer.send", lambda *a: None)
+    r = client.post(f"/api/learners/{lid}/exam", json={"answers": answers}, headers=h)
+    assert r.status_code == 403 and "confirm your email" in r.json()["detail"]
+    assert client.post(f"/api/learners/{lid}/resend-verification", headers=h).json()["dev_link"] is None  # never leaked with SMTP on
+    monkeypatch.delenv("SMTP_HOST")
+    token = client.post(f"/api/learners/{lid}/resend-verification", headers=h).json()["dev_link"].split("token=")[1]
+    assert client.post("/api/auth/verify", json={"token": body["dev_link"].split("token=")[1]}).status_code == 400  # replaced by newer link
+    assert client.post("/api/auth/verify", json={"token": token}).status_code == 200
+    assert client.post("/api/auth/verify", json={"token": token}).status_code == 400  # single use
+    assert client.get(f"/api/learners/{lid}", headers=h).json()["email_verified"] is True
+    monkeypatch.setenv("SMTP_HOST", "smtp.invalid")
+    assert client.post(f"/api/learners/{lid}/exam", json={"answers": answers}, headers=h).json()["passed"] is True
+
+
+def test_password_reset_logs_out_everywhere(client):
+    learner, h = signup(client, "reset@example.com")
+    assert client.post("/api/auth/forgot", json={"email": "nobody@example.com"}).json() == {"ok": True, "dev_link": None}
+    link = client.post("/api/auth/forgot", json={"email": "Reset@Example.com"}).json()["dev_link"]
+    token = link.split("token=")[1]
+    assert client.post("/api/auth/reset", json={"token": token, "password": "short"}).status_code == 422
+    r = client.post("/api/auth/reset", json={"token": token, "password": "new-password-9"})
+    assert r.status_code == 200 and r.json()["learner"]["email_verified"] is True
+    assert client.get(f"/api/learners/{learner['id']}", headers=h).status_code == 401  # old session ended
+    assert client.post("/api/auth/reset", json={"token": token, "password": "another-pass-9"}).status_code == 400
+    assert client.post("/api/auth/login", json={"email": "reset@example.com", "password": "correct-horse-1"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "reset@example.com", "password": "new-password-9"}).status_code == 200
+
+
+def test_login_throttling_and_session_expiry(client):
+    from app import db
+    learner, _ = signup(client, "throttle@example.com")
+    for _ in range(5):
+        assert client.post("/api/auth/login", json={"email": "throttle@example.com", "password": "wrong-guess"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "throttle@example.com", "password": "correct-horse-1"}).status_code == 429
+    from app import auth
+    auth._hits.clear()
+    tok = client.post("/api/auth/login", json={"email": "throttle@example.com", "password": "correct-horse-1"}).json()["token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    assert client.get(f"/api/learners/{learner['id']}", headers=h).status_code == 200
+    with db.conn() as c:
+        c.execute("UPDATE sessions SET created_at = ? WHERE token_hash = ?", ("2020-01-01 00:00:00", auth._token_hash(tok)))
+    assert client.get(f"/api/learners/{learner['id']}", headers=h).status_code == 401
+
+
+def test_feedback_and_admin_dashboard(client, monkeypatch):
+    learner, h = signup(client, "boss@example.com", "Boss")
+    lid = learner["id"]
+    assert client.post(f"/api/learners/{lid}/concepts/m1c1/feedback", json={"helpful": False, "comment": "Too fast"}, headers=h).status_code == 200
+    assert client.post(f"/api/learners/{lid}/concepts/nope/feedback", json={"helpful": True}, headers=h).status_code == 404
+    assert client.get("/api/admin/overview", headers=h).status_code == 403
+    assert client.get("/api/admin/overview").status_code == 401
+    monkeypatch.setenv("SKILLMIND_ADMIN_EMAILS", "someone@x.io, BOSS@example.com")
+    assert client.get(f"/api/learners/{lid}", headers=h).json()["is_admin"] is True
+    o = client.get("/api/admin/overview", headers=h).json()
+    assert o["totals"]["learners"] >= 1 and o["totals"]["feedback"] >= 1
+    assert any(f["comment"] == "Too fast" and f["helpful"] is False for f in o["feedback"])
+    m1 = next(c for c in o["concepts"] if c["id"] == "m1c1")
+    assert m1["not_helpful"] >= 1 and any(p["email"] == "boss@example.com" for p in o["learners"])

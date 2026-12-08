@@ -3,7 +3,31 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProfileCard from "@/components/ProfileCard";
-import { api, ApiError, getCourse, learnerId, MASTERED, patch, post, type Course, type Learner } from "@/lib/api";
+import { api, ApiError, getCourse, learnerId, MASTERED, patch, post, type Course, type DevLink, type Learner } from "@/lib/api";
+
+function VerifyBanner({ learner }: { learner: Learner }) {
+  const [msg, setMsg] = useState("");
+  const [devLink, setDevLink] = useState<string | null>(null);
+  async function resend() {
+    try {
+      const r = await post<DevLink>(`/api/learners/${learner.id}/resend-verification`, {});
+      setDevLink(r.dev_link);
+      setMsg(`We sent a new link to ${learner.email}.`);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
+  }
+  return (
+    <div role="status" className="card space-y-2 border-accent bg-accent-soft text-sm">
+      <p><strong>Please confirm your email.</strong> Open the link we sent to {learner.email}. Your certificate is linked to this address, so the final exam needs it confirmed.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="btn-ghost" onClick={resend}>Send the link again</button>
+        {msg && <span className="text-muted">{msg}</span>}
+        {devLink && <a className="text-accent underline" href={devLink}>Open verification link (local testing: email is not set up)</a>}
+      </div>
+    </div>
+  );
+}
 
 export default function LearnPage() {
   const [learner, setLearner] = useState<Learner | null>(null);
@@ -55,6 +79,7 @@ export default function LearnPage() {
             <div className="h-2 rounded-full bg-good transition-all" style={{ width: `${(done / order.length) * 100}%` }} />
           </div>
         </div>
+        {!learner.email_verified && <VerifyBanner learner={learner} />}
         {learner.certificate_id ? (
           <div className="card flex flex-wrap items-center justify-between gap-4 border-good bg-good-soft">
             <div>
@@ -126,6 +151,7 @@ export default function LearnPage() {
             </label>
           )}
         </div>
+        {learner.is_admin && <Link href="/admin" className="btn-ghost w-full">Pilot dashboard (admin) →</Link>}
         <button type="button" className="text-xs text-muted hover:text-ink"
           onClick={async () => { await post("/api/auth/logout", {}).catch(() => {}); learnerId.clear(); router.push("/login"); }}>
           Log out ({learner.email ?? learner.name})

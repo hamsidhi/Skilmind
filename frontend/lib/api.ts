@@ -16,6 +16,8 @@ export type Learner = {
   mastery: Record<string, number>;
   next_concept: string | null;
   completed: boolean;
+  email_verified: boolean;
+  is_admin: boolean;
 };
 export type Exercise = { prompt: string; starter: string; tests: string };
 export type Concept = {
@@ -35,7 +37,8 @@ export type Onboarding = {
   coding_task: Exercise;
 };
 export type Lesson = { concept_id: string; title: string; markdown: string; style: Style; source: "ai" | "offline"; variant: number; language: string };
-export type Session = { token: string; learner: Learner };
+export type Session = { token: string; learner: Learner; dev_link?: string | null };
+export type DevLink = { ok: boolean; dev_link: string | null };
 export type ExamProblem = { id: string; title: string; prompt: string; starter: string; sample_tests: string; viva: string };
 export type ExamInfo = { eligible: boolean; attempts: number; certificate_id: string | null; viva_pass_score: number; problems: ExamProblem[] };
 export type ExamResult = {
@@ -53,6 +56,13 @@ export type Credential = {
 };
 export type CertificateView = { credential: Credential; verified: boolean; reason: string };
 export type TalentEntry = { certificate_id: string; name: string; learning_style: string; issued: string; skills: { module: string; masteryPercent: number }[] };
+export type AdminOverview = {
+  totals: { learners: number; verified: number; finished_course: number; exam_attempts: number; certified: number; feedback: number };
+  personas: { persona: string; learners: number; certified: number; avg_mastered: number }[];
+  concepts: { id: string; title: string; reached: number; mastered: number; views: number; exercise_fails: number; quiz_wrong: number; explain_differently: number; helpful: number; not_helpful: number }[];
+  learners: { id: string; name: string; email: string; persona: string; motivation: string; verified: boolean; mastered: number; total: number; exam_attempts: number; certified: boolean; joined: string; last_active: string }[];
+  feedback: { concept: string; helpful: boolean; comment: string; name: string; when: string }[];
+};
 export type QuizResult = { correct: boolean; answer: number; why: string; mastery: number; learner: Learner };
 
 export const MASTERED = 0.8;

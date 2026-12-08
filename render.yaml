@@ -1,0 +1,36 @@
+# Render blueprint for the SkillMind API (New > Blueprint, pick this repo). Secrets marked sync:false are asked for in the dashboard.
+services:
+  - type: web
+    name: skillmind-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL            # Supabase > Connect > Session pooler URI
+        sync: false
+      - key: SKILLMIND_ISSUER_KEY_PEM # python -m app.credential --export-key
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SKILLMIND_SITE_URL       # e.g. https://skillmind.vercel.app
+        sync: false
+      - key: SKILLMIND_CORS           # same as SKILLMIND_SITE_URL
+        sync: false
+      - key: SKILLMIND_ADMIN_EMAILS
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SKILLMIND_MODEL
+        value: claude-haiku-5-5
+      - key: SKILLMIND_SANDBOX_CONCURRENCY
+        value: "1"

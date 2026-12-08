@@ -1,75 +1,192 @@
 {
- "viva_pass_score": 6,
- "problems": [
-  {
-   "id": "p1",
-   "title": "Class toppers",
-   "prompt": "Write `top_scorers(scores, n)`. `scores` is a dictionary of name → marks. RETURN a list of the names of the `n` highest scorers, highest first. If two students have the same marks, put them in alphabetical order. If `n` is larger than the class, return everyone.\n\nExample: top_scorers({\"Asha\": 91, \"Ravi\": 78, \"Meera\": 91, \"John\": 85}, 3) returns [\"Asha\", \"Meera\", \"John\"].",
-   "starter": "def top_scorers(scores, n):\n    pass\n",
-   "sample_tests": "assert top_scorers({\"Asha\": 91, \"Ravi\": 78, \"Meera\": 91, \"John\": 85}, 3) == [\"Asha\", \"Meera\", \"John\"], f\"Got {top_scorers({'Asha': 91, 'Ravi': 78, 'Meera': 91, 'John': 85}, 3)!r}\"",
-   "hidden_tests": "assert top_scorers({\"Asha\": 91, \"Ravi\": 78, \"Meera\": 91, \"John\": 85}, 3) == [\"Asha\", \"Meera\", \"John\"]\nassert top_scorers({\"A\": 50}, 5) == [\"A\"], \"n bigger than the class\"\nassert top_scorers({}, 2) == [], \"empty class\"\nassert top_scorers({\"Zed\": 70, \"Amy\": 70, \"Bob\": 99}, 2) == [\"Bob\", \"Amy\"], \"tie order\"\nassert top_scorers({\"X\": 1, \"Y\": 2}, 0) == [], \"n = 0\"",
-   "viva": "Explain how your function orders the students, and how it handles two students with the same marks.",
-   "keywords": [
-    "sort",
-    "sorted",
-    "key",
-    "tie",
-    "alphabetical",
-    "reverse",
-    "slice",
-    "negative",
-    "lambda",
-    "marks",
-    "name"
-   ]
-  },
-  {
-   "id": "p2",
-   "title": "Shopping cart",
-   "prompt": "Write a class `Cart`:\n\n- `add(item, price, qty=1)` adds an item. If price is not more than 0, or qty is less than 1, RAISE a `ValueError`. Adding the same item again increases its quantity.\n- `total()` RETURNS the total cost. If the total is more than 1000, apply a 10% discount. Round the result to 2 decimals.\n- `count()` RETURNS the total number of units in the cart.\n\nExample: after add(\"pen\", 20, 3) and add(\"bag\", 1200), total() is 1134.0 and count() is 4.",
-   "starter": "class Cart:\n    def __init__(self):\n        pass\n\n    def add(self, item, price, qty=1):\n        pass\n\n    def total(self):\n        pass\n\n    def count(self):\n        pass\n",
-   "sample_tests": "c = Cart()\nc.add(\"pen\", 20, 3)\nc.add(\"bag\", 1200)\nassert c.total() == 1134.0, f\"total() returned {c.total()!r}\"\nassert c.count() == 4, f\"count() returned {c.count()!r}\"",
-   "hidden_tests": "c = Cart()\nc.add(\"pen\", 20, 3)\nc.add(\"bag\", 1200)\nassert c.total() == 1134.0 and c.count() == 4\nd = Cart()\nassert d.total() == 0 and d.count() == 0, \"empty cart\"\nd.add(\"tea\", 10)\nd.add(\"tea\", 10, 2)\nassert d.count() == 3 and d.total() == 30, \"same item added twice\"\ne = Cart()\ne.add(\"x\", 1000)\nassert e.total() == 1000, \"exactly 1000 gets no discount\"\nfor args in ((\"y\", 0), (\"y\", -5), (\"y\", 10, 0)):\n    try:\n        Cart().add(*args)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(f\"add{args} should raise ValueError\")",
-   "viva": "Explain how your Cart stores items, when it raises an error, and how the discount is applied.",
-   "keywords": [
-    "dict",
-    "dictionary",
-    "self",
-    "raise",
-    "valueerror",
-    "discount",
-    "1000",
-    "quantity",
-    "qty",
-    "round",
-    "price",
-    "init"
-   ]
-  },
-  {
-   "id": "p3",
-   "title": "Word counter",
-   "prompt": "Write two functions:\n\n- `word_counts(text)` RETURNS a dictionary of word → count. Treat words case-insensitively and ignore the punctuation marks . , ! ?\n- `most_common(text)` RETURNS the most frequent word. If there is a tie, return the one that comes first alphabetically. For empty text, return \"\".\n\nExample: word_counts(\"Hi hi, Python!\") returns {\"hi\": 2, \"python\": 1}.",
-   "starter": "def word_counts(text):\n    pass\n\ndef most_common(text):\n    pass\n",
-   "sample_tests": "assert word_counts(\"Hi hi, Python!\") == {\"hi\": 2, \"python\": 1}, f\"Got {word_counts('Hi hi, Python!')!r}\"\nassert most_common(\"Hi hi, Python!\") == \"hi\", f\"Got {most_common('Hi hi, Python!')!r}\"",
-   "hidden_tests": "assert word_counts(\"Hi hi, Python!\") == {\"hi\": 2, \"python\": 1}\nassert word_counts(\"\") == {}, \"empty text\"\nassert word_counts(\"A. a? B!\") == {\"a\": 2, \"b\": 1}, \"punctuation and case\"\nassert most_common(\"b a b a c\") == \"a\", \"tie goes to alphabetical first\"\nassert most_common(\"\") == \"\", \"empty text\"\nassert most_common(\"Data data DATA science\") == \"data\"",
-   "viva": "Explain how you cleaned the text, how you counted the words, and how you broke ties.",
-   "keywords": [
-    "lower",
-    "replace",
-    "split",
-    "dict",
-    "dictionary",
-    "count",
-    "loop",
-    "for",
-    "get",
-    "max",
-    "sorted",
-    "tie",
-    "punctuation",
-    "alphabetical"
-   ]
-  }
- ]
+  "viva_pass_score": 6,
+  "problems": [
+    {
+      "id": "p1",
+      "title": "Class toppers",
+      "prompt": "Write `top_scorers(scores, n)`. `scores` is a dictionary of name → marks. RETURN a list of the names of the `n` highest scorers, highest first. If two students have the same marks, put them in alphabetical order. If `n` is larger than the class, return everyone.\n\nExample: top_scorers({\"Asha\": 91, \"Ravi\": 78, \"Meera\": 91, \"John\": 85}, 3) returns [\"Asha\", \"Meera\", \"John\"].",
+      "starter": "def top_scorers(scores, n):\n    pass\n",
+      "sample_tests": "assert top_scorers({\"Asha\": 91, \"Ravi\": 78, \"Meera\": 91, \"John\": 85}, 3) == [\"Asha\", \"Meera\", \"John\"], f\"Got {top_scorers({'Asha': 91, 'Ravi': 78, 'Meera': 91, 'John': 85}, 3)!r}\"",
+      "viva": "Explain how your function orders the students, and how it handles two students with the same marks.",
+      "keywords": [
+        "sort",
+        "sorted",
+        "key",
+        "tie",
+        "alphabetical",
+        "reverse",
+        "slice",
+        "negative",
+        "lambda",
+        "marks",
+        "name"
+      ],
+      "hidden_cases": [
+        {
+          "run": "top_scorers({\"Asha\": 91, \"Ravi\": 78, \"Meera\": 91, \"John\": 85}, 3)",
+          "expect": [
+            "Asha",
+            "Meera",
+            "John"
+          ],
+          "hint": ""
+        },
+        {
+          "run": "top_scorers({\"A\": 50}, 5)",
+          "expect": [
+            "A"
+          ],
+          "hint": "n bigger than the class"
+        },
+        {
+          "run": "top_scorers({}, 2)",
+          "expect": [],
+          "hint": "empty class"
+        },
+        {
+          "run": "top_scorers({\"Zed\": 70, \"Amy\": 70, \"Bob\": 99}, 2)",
+          "expect": [
+            "Bob",
+            "Amy"
+          ],
+          "hint": "tie order"
+        },
+        {
+          "run": "top_scorers({\"X\": 1, \"Y\": 2}, 0)",
+          "expect": [],
+          "hint": "n = 0"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "title": "Shopping cart",
+      "prompt": "Write a class `Cart`:\n\n- `add(item, price, qty=1)` adds an item. If price is not more than 0, or qty is less than 1, RAISE a `ValueError`. Adding the same item again increases its quantity.\n- `total()` RETURNS the total cost. If the total is more than 1000, apply a 10% discount. Round the result to 2 decimals.\n- `count()` RETURNS the total number of units in the cart.\n\nExample: after add(\"pen\", 20, 3) and add(\"bag\", 1200), total() is 1134.0 and count() is 4.",
+      "starter": "class Cart:\n    def __init__(self):\n        pass\n\n    def add(self, item, price, qty=1):\n        pass\n\n    def total(self):\n        pass\n\n    def count(self):\n        pass\n",
+      "sample_tests": "c = Cart()\nc.add(\"pen\", 20, 3)\nc.add(\"bag\", 1200)\nassert c.total() == 1134.0, f\"total() returned {c.total()!r}\"\nassert c.count() == 4, f\"count() returned {c.count()!r}\"",
+      "viva": "Explain how your Cart stores items, when it raises an error, and how the discount is applied.",
+      "keywords": [
+        "dict",
+        "dictionary",
+        "self",
+        "raise",
+        "valueerror",
+        "discount",
+        "1000",
+        "quantity",
+        "qty",
+        "round",
+        "price",
+        "init"
+      ],
+      "hidden_cases": [
+        {
+          "run": "(lambda c: [c.add(\"pen\", 20, 3), c.add(\"bag\", 1200), c.total(), c.count()][2:])(Cart())",
+          "expect": [
+            1134.0,
+            4
+          ],
+          "hint": "discount over 1000"
+        },
+        {
+          "run": "(lambda d: [d.total(), d.count()])(Cart())",
+          "expect": [
+            0,
+            0
+          ],
+          "hint": "empty cart"
+        },
+        {
+          "run": "(lambda d: [d.add(\"tea\", 10), d.add(\"tea\", 10, 2), d.count(), d.total()][2:])(Cart())",
+          "expect": [
+            3,
+            30
+          ],
+          "hint": "same item added twice"
+        },
+        {
+          "run": "(lambda c: [c.add(\"x\", 1000), c.total()][1])(Cart())",
+          "expect": 1000,
+          "hint": "exactly 1000 gets no discount"
+        },
+        {
+          "run": "__raises(Cart().add, \"y\", 0)",
+          "expect": "ValueError",
+          "hint": "price 0 must raise ValueError"
+        },
+        {
+          "run": "__raises(Cart().add, \"y\", -5)",
+          "expect": "ValueError",
+          "hint": "negative price must raise ValueError"
+        },
+        {
+          "run": "__raises(Cart().add, \"y\", 10, 0)",
+          "expect": "ValueError",
+          "hint": "quantity 0 must raise ValueError"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Word counter",
+      "prompt": "Write two functions:\n\n- `word_counts(text)` RETURNS a dictionary of word → count. Treat words case-insensitively and ignore the punctuation marks . , ! ?\n- `most_common(text)` RETURNS the most frequent word. If there is a tie, return the one that comes first alphabetically. For empty text, return \"\".\n\nExample: word_counts(\"Hi hi, Python!\") returns {\"hi\": 2, \"python\": 1}.",
+      "starter": "def word_counts(text):\n    pass\n\ndef most_common(text):\n    pass\n",
+      "sample_tests": "assert word_counts(\"Hi hi, Python!\") == {\"hi\": 2, \"python\": 1}, f\"Got {word_counts('Hi hi, Python!')!r}\"\nassert most_common(\"Hi hi, Python!\") == \"hi\", f\"Got {most_common('Hi hi, Python!')!r}\"",
+      "viva": "Explain how you cleaned the text, how you counted the words, and how you broke ties.",
+      "keywords": [
+        "lower",
+        "replace",
+        "split",
+        "dict",
+        "dictionary",
+        "count",
+        "loop",
+        "for",
+        "get",
+        "max",
+        "sorted",
+        "tie",
+        "punctuation",
+        "alphabetical"
+      ],
+      "hidden_cases": [
+        {
+          "run": "word_counts(\"Hi hi, Python!\")",
+          "expect": {
+            "hi": 2,
+            "python": 1
+          },
+          "hint": ""
+        },
+        {
+          "run": "word_counts(\"\")",
+          "expect": {},
+          "hint": "empty text"
+        },
+        {
+          "run": "word_counts(\"A. a? B!\")",
+          "expect": {
+            "a": 2,
+            "b": 1
+          },
+          "hint": "punctuation and case"
+        },
+        {
+          "run": "most_common(\"b a b a c\")",
+          "expect": "a",
+          "hint": "tie goes to alphabetical first"
+        },
+        {
+          "run": "most_common(\"\")",
+          "expect": "",
+          "hint": "empty text"
+        },
+        {
+          "run": "most_common(\"Data data DATA science\")",
+          "expect": "data",
+          "hint": ""
+        }
+      ]
+    }
+  ]
 }

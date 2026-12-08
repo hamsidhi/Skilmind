@@ -1,0 +1,6 @@
+{
+  "name": "skillmind-sandbox",
+  "private": true,
+  "dependencies": { "pyodide": "0.26.4" },
+  "devDependencies": { "deno": "^2.5.0" }
+}

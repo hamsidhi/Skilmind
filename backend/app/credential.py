@@ -42,6 +42,11 @@ def jcs(obj) -> bytes:
 
 
 def _private_key() -> Ed25519PrivateKey:
+    # On a host with a throwaway disk the key must come from a secret: a new key would invalidate every certificate.
+    if pem := os.getenv("SKILLMIND_ISSUER_KEY_PEM"):
+        return serialization.load_pem_private_key(pem.replace("\\n", "\n").encode(), password=None)
+    if os.getenv("SKILLMIND_ENV") == "production":
+        raise RuntimeError("Set SKILLMIND_ISSUER_KEY_PEM (run: python -m app.credential --export-key)")
     path = KEY_DIR / "issuer_ed25519.pem"
     if path.exists():
         return serialization.load_pem_private_key(path.read_bytes(), password=None)
@@ -116,3 +121,13 @@ def verify(signed: dict) -> tuple[bool, str]:
         return False, "Signature does not match: this certificate was modified"
     except (KeyError, ValueError, TypeError) as e:
         return False, f"Malformed certificate ({e})"
+
+
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["--export-key"]:
+        # One line, newlines escaped: paste it into the host's SKILLMIND_ISSUER_KEY_PEM secret. Keep it private.
+        pem = _private_key().private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+        print(pem.decode().strip().replace("\n", "\n"))
+    else:
+        print("usage: python -m app.credential --export-key")

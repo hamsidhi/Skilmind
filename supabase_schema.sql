@@ -1,0 +1,45 @@
+-- SkillMind schema (the API also creates it on startup). RLS on, no policies: only the backend (postgres role) can read.
+CREATE TABLE IF NOT EXISTS learners (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, dims TEXT NOT NULL, motivation TEXT NOT NULL,
+  answers TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')));
+CREATE TABLE IF NOT EXISTS mastery (
+  learner_id TEXT NOT NULL REFERENCES learners(id), concept_id TEXT NOT NULL,
+  value DOUBLE PRECISION NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (learner_id, concept_id));
+CREATE TABLE IF NOT EXISTS events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, learner_id TEXT NOT NULL REFERENCES learners(id),
+  type TEXT NOT NULL, concept_id TEXT, data TEXT, created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')));
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY, learner_id TEXT NOT NULL REFERENCES learners(id),
+  created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')));
+CREATE TABLE IF NOT EXISTS exam_attempts (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, learner_id TEXT NOT NULL REFERENCES learners(id),
+  passed INTEGER NOT NULL, result TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')));
+CREATE TABLE IF NOT EXISTS certificates (
+  id TEXT PRIMARY KEY, learner_id TEXT NOT NULL UNIQUE REFERENCES learners(id), credential TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')));
+CREATE TABLE IF NOT EXISTS lessons (
+  concept_id TEXT NOT NULL, style_key TEXT NOT NULL, markdown TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')), PRIMARY KEY (concept_id, style_key));
+CREATE TABLE IF NOT EXISTS email_tokens (
+  token_hash TEXT PRIMARY KEY, learner_id TEXT NOT NULL REFERENCES learners(id),
+  kind TEXT NOT NULL, expires_at BIGINT NOT NULL);
+CREATE TABLE IF NOT EXISTS feedback (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, learner_id TEXT NOT NULL REFERENCES learners(id), concept_id TEXT NOT NULL,
+  helpful INTEGER NOT NULL, comment TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')));
+ALTER TABLE learners ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE learners ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE learners ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT 'en';
+ALTER TABLE learners ADD COLUMN IF NOT EXISTS public_profile INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE learners ADD COLUMN IF NOT EXISTS email_verified INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE learners ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mastery ENABLE ROW LEVEL SECURITY;
+ALTER TABLE events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE exam_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE certificates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lessons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE email_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE feedback ENABLE ROW LEVEL SECURITY;
+CREATE UNIQUE INDEX IF NOT EXISTS learners_email ON learners(email);
+CREATE INDEX IF NOT EXISTS events_learner ON events(learner_id);

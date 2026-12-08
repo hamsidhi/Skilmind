@@ -1,4 +1,4 @@
-# SkillMind: Python Foundations (Phases 1–3)
+# SkillMind: Python Foundations (Phases 1–4)
 
 Every learner gets the same syllabus, the same exam and the same certificate. The only thing that changes is how each lesson is taught, which follows the way that learner learns best.
 
@@ -54,6 +54,11 @@ cd "E:\SkillMind AI\skillmind\backend"; python -m venv .venv; .venv\Scripts\pip 
 cd "E:\SkillMind AI\skillmind\backend"; .venv\Scripts\python -m uvicorn app.main:app --port 8010
 ```
 
+**Exam sandbox (first time).** This installs Deno and Pyodide. Without it, local exam grading falls back to a weaker jail.
+```powershell
+cd "E:\SkillMind AI\skillmind\backend\sandbox"; npm install
+```
+
 **Frontend.** Run `npm install` the first time, then:
 ```powershell
 cd "E:\SkillMind AI\skillmind\frontend"; npm run dev
@@ -65,52 +70,82 @@ Then open http://localhost:3000.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `ANTHROPIC_API_KEY` (or `ant auth login` + `SKILLMIND_USE_PROFILE=1`) | not set | Turns on AI lessons, Hinglish and AI viva grading |
-| `SKILLMIND_MODEL` | `claude-opus-5-5` | Model choice; `claude-haiku-5-5` is cheaper |
-| `SKILLMIND_DB` | `backend/skillmind.db` | SQLite file |
-| `SKILLMIND_KEY_DIR` | `backend/keys` | Certificate signing key. It is created on first use. **Back it up**: losing it means new certificates get a new issuer key. |
-| `SKILLMIND_SITE_URL` | `http://localhost:3000` | Base URL written into certificates |
+| `DATABASE_URL` | not set (SQLite) | Postgres connection string. Use the **Session pooler** URI from Supabase |
+| `SKILLMIND_ENV` | not set | `production` refuses unsafe fallbacks: no SQLite, no disk key, no weak sandbox |
+| `SKILLMIND_ISSUER_KEY_PEM` | not set (uses `backend/keys`) | Certificate signing key, as a secret. Get it with `python -m app.credential --export-key` |
+| `ANTHROPIC_API_KEY` (or `ant auth login` + `SKILLMIND_USE_PROFILE=1`) | not set | AI lessons, Hinglish, AI viva grading |
+| `SKILLMIND_MODEL` | `claude-opus-5-5` | `claude-haiku-5-5` is much cheaper |
+| `SKILLMIND_SITE_URL` | `http://localhost:3000` | Public site address, used in certificates and email links |
+| `SKILLMIND_CORS` | `http://localhost:3000,...` | Site address(es) allowed to call the API |
+| `SKILLMIND_ADMIN_EMAILS` | not set | Comma-separated emails that can open `/admin` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | not set | Sends verification and reset emails, for example through Resend (`smtp.resend.com`, user `resend`, password = your Resend API key). Without SMTP, the links are shown on screen for local testing. |
+| `SKILLMIND_SANDBOX_CONCURRENCY` | `2` | How many exam sandboxes can run at once (each uses ~150 MB) |
 
-Without AI credentials, everything still works: you get hand-written lessons that still adapt, English only, and a keyword-scored viva. AI lessons are cached per style, so cost grows with the number of styles, not the number of learners.
+Without AI credentials, everything still works: you get hand-written lessons that still adapt, English only, and a keyword-scored viva.
+
+## Go live (pilot)
+1. **Database.** The Supabase project `skillmind` (Mumbai) already has the tables (`supabase_schema.sql`) with RLS on.
+   1. In Supabase, go to **Connect -> Session pooler** and copy the URI.
+   2. Reset the database password under **Settings -> Database** if you don't know it.
+2. **Code on GitHub.** Push this folder to a **private** GitHub repo.
+3. **API on Render.**
+   1. Choose **New -> Blueprint** and pick the repo. It reads `render.yaml`, which builds `backend/Dockerfile`.
+   2. Fill in the secrets: `DATABASE_URL`, `SKILLMIND_ISSUER_KEY_PEM`, `ANTHROPIC_API_KEY`, `SKILLMIND_SITE_URL`, `SKILLMIND_CORS`, `SKILLMIND_ADMIN_EMAILS` and the SMTP settings.
+   3. Get `SKILLMIND_ISSUER_KEY_PEM` by running `cd backend; .venv\Scripts\python -m app.credential --export-key`. **Keep a copy somewhere safe.**
+4. **Website on Vercel.**
+   1. Import the repo and set **Root Directory** to `frontend`.
+   2. Set `NEXT_PUBLIC_API_URL` to the Render URL, then deploy.
+   3. Put the Vercel URL into `SKILLMIND_SITE_URL` and `SKILLMIND_CORS` on Render.
+5. **Check it.** Sign up with your admin email, confirm the email, then open `/admin`.
+
+The free Render plan sleeps after 15 minutes idle, so the first request then takes about a minute. Use the $7 plan for the pilot if that bothers learners.
 
 ## Tests
 ```powershell
 cd "E:\SkillMind AI\skillmind\backend"; .venv\Scripts\python -m pytest -q
 ```
 
-There are 109 tests. They cover:
+There are 115 tests. They cover:
 - every exercise solution passes and every starter fails
 - every worked-example output is correct
-- every exam problem passes its hidden tests and every exam starter fails them
-- the sandbox blocks file, process and network escapes, and stops infinite loops
+- every exam problem passes its hidden cases and every exam starter fails them
+- the Deno sandbox grants no file, network, environment or process access, and stops infinite loops
+- exam results can't be forged: a fake "passed" message, `__eq__` tricks or hard-coded answers all fail
 - auth: 401 without a token, 403 with someone else's token
+- email verification, password reset (which ends all sessions), login throttling, session expiry
 - certificates: issue and verify, and tampering is detected
-- talent visibility
+- talent visibility, the admin dashboard is admin-only, and feedback shows up in it
 - the full learner journey
+
+To run the same tests on Postgres, set `DATABASE_URL` first.
 
 For the frontend, run `npm run lint` and `npm run build`.
 
 ## Layout
 ```
 backend/app/content/course.json   course content (edit here)
-backend/app/content/exam.json     exam problems, hidden tests, viva questions
+backend/app/content/exam.json     exam problems, hidden cases (expected values never enter the sandbox), viva
 backend/app/profile.py            onboarding, profile scoring, nudges, personas, teaching style
 backend/app/tutor.py              AI lessons (EN/Hinglish), offline lessons, viva grading
 backend/app/grader.py             test harness (same code in browser and server)
-backend/app/sandbox.py            server-side exam grading in a separate process
+backend/app/sandbox.py            exam grading in Deno + Pyodide (no permissions); answers compared outside
+backend/sandbox/runner.mjs        the code that runs inside the sandbox
+backend/app/mailer.py             SMTP email (verification, password reset)
+backend/Dockerfile, render.yaml   hosting
 backend/app/credential.py         Open Badges 3.0 credential signing and verification
-backend/app/auth.py               passwords (scrypt) and session tokens
+backend/app/auth.py               passwords (scrypt), sessions (30 days), rate limits, email tokens, admin check
 backend/app/main.py               FastAPI routes
-frontend/app/                     onboarding, login, learn, exam, certificate, talent pages
+frontend/app/                     onboarding, login/reset/verify, learn, exam, certificate, talent, admin pages
 frontend/public/pyworker.js       Pyodide Web Worker
 ```
 
-## Known limits (fix before public launch)
-- **Exam sandbox.** It is a separate Python process with an audit-hook jail and a 5-second limit. That is good against accidents, but it is **not a hard security boundary**. Run grading in a container (for example Docker, gVisor or a cloud sandbox) before strangers can submit code.
-- **No rate limiting on login.** There is also no email verification and no password reset.
-- **SQLite.** It is fine for a pilot of 20–30 learners. Move to Supabase Postgres to scale.
-- **Hinglish and AI viva need an API key.** Without one, lessons are English-only and the viva is scored by keywords.
+## Known limits
+- **Rate limits are kept in memory.** That's fine for one API server. Use Redis if you run several.
+- **Exam memory.** Each sandbox is capped by time, not memory, so keep `SKILLMIND_SANDBOX_CONCURRENCY` low on small servers.
+- **The admin dashboard loads whole tables.** That's fine for hundreds of learners. Move it to SQL views beyond that.
+- **Hinglish and AI viva need an API key.**
 - **Not built yet:**
-  - an AI video avatar (needs a paid avatar API)
-  - a second subject (a large content effort)
-  - hosted deployment
+  - an AI video avatar
+  - a second subject
+  - payments
+  - a mobile app

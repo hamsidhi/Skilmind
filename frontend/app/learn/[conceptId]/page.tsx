@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Markdown from "react-markdown";
 import CodeRunner from "@/components/CodeRunner";
+import FeedbackBox from "@/components/FeedbackBox";
 import ListenButton from "@/components/ListenButton";
 import {
   allConcepts, api, getCourse, learnerId, MASTERED, post,
@@ -196,6 +197,7 @@ export default function ConceptPage() {
       ) : (
         <p className="text-center text-sm text-muted">Solve the practice task and answer the quick check to master this concept.</p>
       )}
+      <FeedbackBox key={concept.id} learnerId={learner.id} conceptId={concept.id} />
     </div>
   );
 }
