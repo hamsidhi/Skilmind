@@ -400,3 +400,11 @@ def test_feedback_and_admin_dashboard(client, monkeypatch):
     assert any(f["comment"] == "Too fast" and f["helpful"] is False for f in o["feedback"])
     m1 = next(c for c in o["concepts"] if c["id"] == "m1c1")
     assert m1["not_helpful"] >= 1 and any(p["email"] == "boss@example.com" for p in o["learners"])
+
+
+def test_export_key_is_one_line():
+    import subprocess, sys
+    from pathlib import Path
+    out = subprocess.run([sys.executable, "-m", "app.credential", "--export-key"], capture_output=True, text=True,
+                         check=True, cwd=Path(__file__).resolve().parent.parent).stdout.strip()
+    assert len(out.splitlines()) == 1 and "BEGIN PRIVATE KEY" in out

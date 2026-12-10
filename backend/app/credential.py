@@ -128,6 +128,6 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--export-key"]:
         # One line, newlines escaped: paste it into the host's SKILLMIND_ISSUER_KEY_PEM secret. Keep it private.
         pem = _private_key().private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-        print(pem.decode().strip().replace("\n", "\n"))
+        print(pem.decode().strip().replace("\n", "\\n"))
     else:
         print("usage: python -m app.credential --export-key")
