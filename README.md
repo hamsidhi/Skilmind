@@ -73,6 +73,7 @@ Then open http://localhost:3000.
 | `DATABASE_URL` | not set (SQLite) | Postgres connection string. Use the **Session pooler** URI from Supabase |
 | `SKILLMIND_ENV` | not set | `production` refuses unsafe fallbacks: no SQLite, no disk key, no weak sandbox |
 | `SKILLMIND_ISSUER_KEY_PEM` | not set (uses `backend/keys`) | Certificate signing key, as a secret. Get it with `python -m app.credential --export-key` |
+| `LLM_API_KEY` | not set | **Free AI**: key from build.nvidia.com (NVIDIA NIM). Optional `LLM_BASE_URL` / `LLM_MODEL` switch to Groq, Gemini or any OpenAI-compatible API |
 | `ANTHROPIC_API_KEY` (or `ant auth login` + `SKILLMIND_USE_PROFILE=1`) | not set | AI lessons, Hinglish, AI viva grading |
 | `SKILLMIND_MODEL` | `claude-opus-5-5` | `claude-haiku-5-5` is much cheaper |
 | `SKILLMIND_SITE_URL` | `http://localhost:3000` | Public site address, used in certificates and email links |

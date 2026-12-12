@@ -408,3 +408,14 @@ def test_export_key_is_one_line():
     out = subprocess.run([sys.executable, "-m", "app.credential", "--export-key"], capture_output=True, text=True,
                          check=True, cwd=Path(__file__).resolve().parent.parent).stdout.strip()
     assert len(out.splitlines()) == 1 and "BEGIN PRIVATE KEY" in out
+
+
+def test_free_llm_provider_path(monkeypatch):
+    from app import tutor
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setattr(tutor, "_chat", lambda system, user, n: '```json\n{"score": 8, "feedback": "Clear."}\n```' if "JSON" in system else "## Lesson")
+    assert tutor.ai_available()
+    assert tutor.grade_viva("q", "print(1)", "it prints one", [])["method"] == "ai"
+    from app.main import CONCEPTS
+    c = CONCEPTS[0]
+    assert tutor.generate_ai_lesson(c, {"explain": "formal", "order": "theory_first", "depth": "concise", "length": "short"}, "curiosity") == "## Lesson"

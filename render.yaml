@@ -12,7 +12,7 @@ services:
         sync: false
       - key: SKILLMIND_ISSUER_KEY_PEM # python -m app.credential --export-key
         sync: false
-      - key: ANTHROPIC_API_KEY
+      - key: LLM_API_KEY             # free key from build.nvidia.com (or Groq, Gemini)
         sync: false
       - key: SKILLMIND_SITE_URL       # e.g. https://skillmind.vercel.app
         sync: false

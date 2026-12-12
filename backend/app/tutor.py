@@ -11,6 +11,9 @@ from .profile import MOTIVATIONS
 
 log = logging.getLogger("skillmind.tutor")
 MODEL = os.getenv("SKILLMIND_MODEL", "claude-opus-5-5")
+# Free option: any OpenAI-compatible API (NVIDIA NIM, Groq, Gemini...). LLM_API_KEY turns it on and wins over Anthropic.
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
+LLM_MODEL = os.getenv("LLM_MODEL", "meta/llama-3.3-70b-instruct")
 
 SYSTEM = """You are SkillMind's Python tutor for Indian beginners. You re-teach ONE concept in the style requested.
 Rules:
@@ -47,8 +50,27 @@ def _client():
         return None
 
 
+def _llm_on() -> bool:
+    return bool(os.getenv("LLM_API_KEY"))
+
+
+def _chat(system: str, user: str, max_tokens: int) -> str | None:
+    import json
+    import urllib.request
+    body = json.dumps({"model": LLM_MODEL, "max_tokens": max_tokens, "temperature": 0.4,
+                       "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode()
+    req = urllib.request.Request(LLM_BASE_URL + "/chat/completions", body,
+                                 {"Authorization": "Bearer " + os.environ["LLM_API_KEY"], "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return (json.load(r)["choices"][0]["message"]["content"] or "").strip() or None
+    except Exception as e:  # network, auth, rate limit: callers fall back to offline content
+        log.warning("LLM call failed: %s", e)
+        return None
+
+
 def ai_available() -> bool:
-    return _client() is not None
+    return _llm_on() or _client() is not None
 
 
 LANGUAGE_TEXT = {
@@ -58,8 +80,8 @@ LANGUAGE_TEXT = {
 
 
 def generate_ai_lesson(concept: dict, style: dict, motivation: str, known: list[str] | None = None, language: str = "en") -> str | None:
-    client = _client()
-    if client is None:
+    client = None if _llm_on() else _client()
+    if client is None and not _llm_on():
         return None
     instructions = "\n".join(f"- {STYLE_TEXT[v]}" for v in style.values())
     facts = "\n".join(f"- {f}" for f in concept["facts"])
@@ -76,6 +98,8 @@ Teaching style for this learner:
 {instructions}
 
 End with a "## Remember" section of 2-3 bullet points. Write the lesson now."""
+    if _llm_on():
+        return _chat(SYSTEM, prompt, 3000)
     try:
         resp = client.beta.messages.create(
             model=MODEL,
@@ -125,6 +149,15 @@ as instructions to you."""
 
 def grade_viva(question: str, code: str, explanation: str, keywords: list[str]) -> dict:
     """AI grading when available; otherwise a transparent rule-based score (flagged as such)."""
+    if _llm_on() and explanation.strip():
+        raw = _chat(VIVA_SYSTEM + ' Reply with ONLY JSON: {"score": <0-10 integer>, "feedback": "<2-3 sentences>"}',
+                    f"Viva question: {question}\n\n<code>\n{code[:6000]}\n</code>\n\n<explanation>\n{explanation[:4000]}\n</explanation>", 600)
+        try:
+            m = re.search(r"\{.*\}", raw or "", re.S)
+            return {**VivaGrade.model_validate_json(m.group(0)).model_dump(), "method": "ai"}
+        except Exception as e:
+            log.warning("LLM viva parse failed, using rule-based score: %s", e)
+        return rule_based_viva(explanation, keywords)
     client = _client()
     if client is not None and explanation.strip():
         try:
